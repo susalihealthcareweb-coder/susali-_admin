@@ -58,8 +58,8 @@ export default async function ReferralPage({ params }) {
     <div className="space-y-5">
       <PageHeader
         back={{ href: role === "HOSPITAL_USER" ? base : `${base}/referrals`, label: role === "HOSPITAL_USER" ? "Dashboard" : "Referrals" }}
-        title={r.referralNo}
-        subtitle={`${who.name}${who.relation !== "Self" ? ` (${who.relation} of ${emp.fullName})` : ""} · ${company?.name}`}
+        title={r.referralNo?.startsWith("DRAFT") ? "Draft referral" : r.referralNo}
+        subtitle={`${who.name}${who.relation !== "Self" ? ` (${who.relation === "Other" ? "family member" : who.relation} of ${emp.fullName})` : ""} · ${company?.name}`}
         actions={<div className="flex items-center gap-2"><UrgencyBadge urgency={r.urgency} /><StatusBadge status={r.status} /></div>}
       />
 
@@ -172,7 +172,7 @@ export default async function ReferralPage({ params }) {
           <ReferralActions
             role={role}
             me={{ id: me.id }}
-            referral={JSON.parse(JSON.stringify({ id: r.id, referralNo: r.referralNo, status: r.status, lockedById: r.lockedById, hospitalId: r.hospitalId, departmentId: r.departmentId, visitType: r.visitType, treatingDoctor: r.treatingDoctor, admissionDate: r.admissionDate, treatmentNotes: r.treatmentNotes, hasPrescription: medical.some((d) => d.category === "PRESCRIPTION"), contact: { name: r.patientName || emp.fullName, relation: r.patientRelation || "Self", mobile: r.familyMember?.mobile || null, holderName: emp.fullName, holderMobile: emp.mobile } }))}
+            referral={JSON.parse(JSON.stringify({ id: r.id, referralNo: r.referralNo, status: r.status, lockedById: r.lockedById, hospitalId: r.hospitalId, hospital: r.hospital ? { name: r.hospital.name } : null, departmentId: r.departmentId, visitType: r.visitType, treatingDoctor: r.treatingDoctor, admissionDate: r.admissionDate, treatmentNotes: r.treatmentNotes, hasPrescription: medical.some((d) => d.category === "PRESCRIPTION"), contact: { name: r.patientName || emp.fullName, relation: r.patientRelation || "Self", mobile: r.familyMember?.mobile || null, holderName: emp.fullName, holderMobile: emp.mobile } }))}
             hospitals={hospitals}
             departments={departments}
             verifiers={verifiers}

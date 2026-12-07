@@ -6,7 +6,7 @@ import { fmtDateTime } from "@/lib/format";
 
 export const metadata = { title: "Audit log" };
 
-const ACTIONS = ["LOGIN", "LOGIN_FAILED", "CREATE", "UPDATE", "DEACTIVATE", "STATUS_CHANGE", "OVERRIDE", "REOPEN", "REASSIGN", "FILE_UPLOAD", "FILE_VIEW", "FILE_DOWNLOAD", "FILE_DELETE", "BULK_UPLOAD", "REPORT_EXPORT", "SETTINGS_UPDATE", "CONSENT_GIVEN", "AUTO_CLOSE"];
+const ACTIONS = ["LOGIN", "LOGIN_FAILED", "CREATE", "UPDATE", "DEACTIVATE", "STATUS_CHANGE", "OVERRIDE", "REOPEN", "REASSIGN", "CHANGE_HOSPITAL", "FILE_UPLOAD", "FILE_VIEW", "FILE_DOWNLOAD", "FILE_DELETE", "BULK_UPLOAD", "REPORT_EXPORT", "SETTINGS_UPDATE", "CONSENT_GIVEN", "AUTO_CLOSE"];
 
 export default async function Audit({ params, searchParams }) {
   const { base } = await staffPage(params, ["SUPER_ADMIN", "SUDO_ADMIN"]);
@@ -42,7 +42,7 @@ export default async function Audit({ params, searchParams }) {
                 <td className="text-xs"><div className="font-medium">{names[r.actorId] || r.actorId || "—"}</div><div className="text-slate-500">{r.actorRole}</div></td>
                 <td className="font-mono text-xs">{r.action}</td>
                 <td className="text-xs">{r.entity}<div className="font-mono text-slate-500">{r.entity === "Referral" && r.entityId ? <a className="link" href={`${base}/referrals/${r.entityId}`}>{r.entityId}</a> : r.entityId}</div></td>
-                <td className="max-w-md"><code className="line-clamp-3 break-all text-[11px] text-slate-600">{r.after ? JSON.stringify(r.after) : ""}</code></td>
+                <td className="max-w-md"><code className="line-clamp-3 break-all text-[11px] text-slate-600">{r.after ? readable(r.after) : ""}</code></td>
                 <td className="text-xs text-slate-500">{r.ipAddress}</td>
               </tr>
             ))}
@@ -52,4 +52,13 @@ export default async function Audit({ params, searchParams }) {
       <Pagination page={page} pages={Math.max(1, Math.ceil(total / 50))} makeHref={(p) => `${base}/audit${qs(sp, { page: p })}`} />
     </>
   );
+}
+
+// "verifierNotes: null, lockedById: …" → "Verifier notes: Letter checked · Hospital: …" (empty values left out).
+function readable(obj) {
+  if (typeof obj !== "object" || obj === null) return String(obj);
+  return Object.entries(obj)
+    .filter(([, v]) => v !== null && v !== undefined && v !== "" && !(Array.isArray(v) && !v.length))
+    .map(([k, v]) => `${k.replace(/Id$/, "").replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase())}: ${typeof v === "object" ? JSON.stringify(v) : v}`)
+    .join(" · ");
 }

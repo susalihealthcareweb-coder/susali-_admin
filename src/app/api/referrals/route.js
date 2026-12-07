@@ -37,24 +37,26 @@ export const POST = route(async (req) => {
   }
   if (emp.approvalStatus === "PENDING") throw new ApiError(403, "Your registration is waiting for approval by your Cluster Manager.");
   if (!emp.company?.isActive) throw new ApiError(403, "Your company is not active on SUSALI. Contact your Cluster Manager.");
-  const who = await beneficiaryFields(emp, draft.familyMemberId);
+  const [who, referralNo] = await Promise.all([beneficiaryFields(emp, draft.familyMemberId), nextDraftNo()]);
   const r = await prisma.referral.create({
     data: {
       ...draft,
       ...who,
       raisedById: me.role === "CLUSTER_MANAGER" ? me.id : null,
-      referralNo: await nextDraftNo(),
+      referralNo,
       employeeId: emp.id,
       companyId: emp.companyId,
       clusterId: emp.company.clusterId,
       status: "DRAFT",
     },
   });
-  await prisma.referralStatusHistory.create({
-    data: me.role === "CLUSTER_MANAGER"
-      ? { referralId: r.id, toStatus: "DRAFT", actorUserId: me.id, remarks: `Raised by Cluster Manager on behalf of ${emp.fullName}` }
-      : { referralId: r.id, toStatus: "DRAFT", actorIsPatient: true, remarks: "Draft started" },
-  });
-  await audit({ actor: me, action: "CREATE", entity: "Referral", entityId: r.id, req });
+  await Promise.all([
+    prisma.referralStatusHistory.create({
+      data: me.role === "CLUSTER_MANAGER"
+        ? { referralId: r.id, toStatus: "DRAFT", actorUserId: me.id, remarks: `Raised by Cluster Manager on behalf of ${emp.fullName}` }
+        : { referralId: r.id, toStatus: "DRAFT", actorIsPatient: true, remarks: "Draft started" },
+    }),
+    audit({ actor: me, action: "CREATE", entity: "Referral", entityId: r.id, req }),
+  ]);
   return ok({ referral: r }, { status: 201 });
 });

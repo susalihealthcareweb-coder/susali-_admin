@@ -16,28 +16,28 @@ export async function changeStatus({ referral, to, me, data = {}, remarks, req, 
     data: { status: to, ...data },
   });
   if (res.count !== 1) throw new ApiError(409, "This referral was just changed by someone else. Reload and try again.");
-  await prisma.referralStatusHistory.create({
-    data: {
-      referralId: referral.id,
-      fromStatus: from,
-      toStatus: to,
-      actorUserId: me.kind === "staff" ? me.id : null,
-      actorIsPatient: me.kind === "patient",
-      remarks: remarks || null,
-    },
-  });
-  const updated = await prisma.referral.findUnique({
-    where: { id: referral.id },
-    include: { employee: true, hospital: true },
-  });
-  await audit({
-    actor: me,
-    action: action || "STATUS_CHANGE",
-    entity: "Referral",
-    entityId: referral.id,
-    before: { status: from },
-    after: { status: to, ...data, remarks },
-    req,
-  });
+  // History, audit and the fresh copy are independent: write them together.
+  const [, updated] = await Promise.all([
+    prisma.referralStatusHistory.create({
+      data: {
+        referralId: referral.id,
+        fromStatus: from,
+        toStatus: to,
+        actorUserId: me.kind === "staff" ? me.id : null,
+        actorIsPatient: me.kind === "patient",
+        remarks: remarks || null,
+      },
+    }),
+    prisma.referral.findUnique({ where: { id: referral.id }, include: { employee: true, hospital: true } }),
+    audit({
+      actor: me,
+      action: action || "STATUS_CHANGE",
+      entity: "Referral",
+      entityId: referral.id,
+      before: { status: from },
+      after: { status: to, ...data, remarks },
+      req,
+    }),
+  ]);
   return updated;
 }

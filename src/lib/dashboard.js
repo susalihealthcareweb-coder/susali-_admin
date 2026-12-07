@@ -81,18 +81,21 @@ export async function adminDashboard() {
 
 export async function chartData(where = {}) {
   const base = { ...where, status: { not: "DRAFT" } };
-  const since = new Date();
-  since.setMonth(since.getMonth() - 11, 1);
-  since.setHours(0, 0, 0, 0);
+  // Months are counted in India time (IST, UTC+5:30), not the server's clock.
+  const IST = 330 * 60 * 1000;
+  const ist = (d) => new Date(d.getTime() + IST);
+  const nowIst = ist(new Date());
+  const startY = nowIst.getUTCFullYear(), startM = nowIst.getUTCMonth() - 11;
+  const since = new Date(Date.UTC(startY, startM, 1) - IST);
   const recent = await prisma.referral.findMany({ where: { ...base, submittedAt: { gte: since } }, select: { submittedAt: true } });
   const months = [];
   for (let i = 0; i < 12; i++) {
-    const d = new Date(since);
-    d.setMonth(since.getMonth() + i);
-    months.push({ key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, label: d.toLocaleString("en-IN", { month: "short" }), count: 0 });
+    const d = new Date(Date.UTC(startY, startM + i, 1));
+    months.push({ key: `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`, label: d.toLocaleString("en-IN", { month: "short", timeZone: "UTC" }), count: 0 });
   }
   for (const r of recent) {
-    const k = `${r.submittedAt.getFullYear()}-${String(r.submittedAt.getMonth() + 1).padStart(2, "0")}`;
+    const t = ist(r.submittedAt);
+    const k = `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, "0")}`;
     const m = months.find((x) => x.key === k);
     if (m) m.count++;
   }

@@ -1,0 +1,8 @@
+# Staff and patient pages are private; only the public pages may be indexed.
+User-agent: *
+Allow: /$
+Allow: /privacy
+Allow: /account-deletion
+Allow: /register
+Allow: /forgot-password
+Disallow: /

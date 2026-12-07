@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { prisma } from "./prisma";
-import { msg91SendWhatsApp, whatsappEnabled } from "./msg91";
+import { sendWhatsApp, whatsappEnabled } from "./whatsapp";
 import { sendEmail, emailHtml } from "./mailer";
 import { getTemplateOverrides } from "./settings";
 import { STATUS, homeFor } from "./constants";
@@ -22,8 +22,10 @@ export const EVENTS = {
   },
   REFERRAL_SUBMITTED: {
     label: "Referral submitted",
-    to: { cm: [W, E, A], support: [W, E, A], sudo: [W, E, A], super: [A], patient: [W] },
+    to: { cm: [W, E, A], support: [W, E, A], sudo: [W, E, A], super: [W, E, A], patient: [W, E, A] },
     template: "susali_referral_submitted",
+    patientTemplate: "susali_referral_received",
+    patientVars: (c) => [c.name, c.no, c.link],
     title: (c) => `New referral ${c.no}`,
     body: (c) => `${c.name} (Emp ID ${c.empCode}, ${c.company}) submitted referral ${c.no} for ${c.hospital}. It is waiting for verification.`,
     patientBody: (c) => `Your referral ${c.no} has been received and will be verified shortly.`,
@@ -59,8 +61,10 @@ export const EVENTS = {
   },
   HOSPITAL_DECLINED: {
     label: "Hospital declined",
-    to: { cm: [A], support: [W, E, A], sudo: [W, E, A], patient: [A] },
+    to: { cm: [A], support: [W, E, A], sudo: [W, E, A], patient: [W, E, A] },
     template: "susali_hospital_declined",
+    patientTemplate: "susali_hospital_declined_patient",
+    patientVars: (c) => [c.name, c.hospital, c.no, c.link],
     title: (c) => `${c.hospital} declined ${c.no}`,
     body: (c) => `${c.hospital} declined referral ${c.no} for ${c.name}. It is back in the Verification Queue for re-routing.`,
     patientBody: (c) => `The hospital could not take referral ${c.no}. Our team will forward it to another hospital.`,
@@ -68,7 +72,7 @@ export const EVENTS = {
   },
   HOSPITAL_ACCEPTED: {
     label: "Hospital accepted",
-    to: { cm: [A], support: [A], patient: [W, A] },
+    to: { cm: [A], support: [A], patient: [W, E, A] },
     template: "susali_hospital_accepted",
     title: (c) => `${c.hospital} accepted ${c.no}`,
     body: (c) => `${c.hospital} accepted referral ${c.no} for ${c.name}.`,
@@ -77,8 +81,11 @@ export const EVENTS = {
   },
   PATIENT_VISITED: {
     label: "Patient visited hospital",
-    to: { cm: [W, E, A], support: [W, E, A], sudo: [W, E, A], super: [A] },
+    to: { cm: [W, E, A], support: [W, E, A], sudo: [W, E, A], super: [A], patient: [W, A] },
     template: "susali_patient_visited",
+    patientTemplate: "susali_visit_confirmed",
+    patientVars: (c) => [c.name, c.hospital, c.no, c.when],
+    patientBody: (c) => `Your visit to ${c.hospital} for referral ${c.no} was recorded on ${c.when}. We will keep you updated on your treatment.`,
     title: (c) => `${c.name} visited ${c.hospital}`,
     body: (c) => `SUSALI Alert: Patient ${c.name} (Emp ID ${c.empCode}, ${c.company}) has visited ${c.hospital} for referral ${c.no} on ${c.when}.`,
     vars: (c) => [c.name, c.empCode, c.company, c.hospital, c.no, c.when, c.link],
@@ -91,6 +98,25 @@ export const EVENTS = {
     body: (c) => `Treatment for referral ${c.no} (${c.name}) at ${c.hospital} is complete.`,
     patientBody: (c) => `Your reports for referral ${c.no} are ready. Open My Records in the SUSALI app to view them.`,
     vars: (c) => [c.name, c.no, c.hospital, c.link],
+  },
+  TREATMENT_STARTED: {
+    label: "Treatment started",
+    to: { cm: [A], support: [A], patient: [W, A] },
+    template: "susali_treatment_started",
+    title: (c) => `Treatment started for ${c.no}`,
+    body: (c) => `${c.hospital} started treatment (${c.visitType}) for referral ${c.no}, ${c.name}.`,
+    patientBody: (c) => `Your treatment (${c.visitType}) has started at ${c.hospital} for referral ${c.no}. Your reports will be shared in the app when it is complete.`,
+    vars: (c) => [c.name, c.no, c.hospital, c.visitType, c.link],
+  },
+  REFERRAL_CANCELLED: {
+    label: "Referral cancelled",
+    // The hospital is told only if the referral had already reached it.
+    to: { cm: [A], support: [A], sudo: [A], hospital: [W, A], patient: [W, E, A] },
+    template: "susali_referral_cancelled",
+    title: (c) => `Referral ${c.no} cancelled`,
+    body: (c) => `Referral ${c.no} for ${c.name} was cancelled. Reason: ${c.reason}.`,
+    patientBody: (c) => `Your referral ${c.no} was cancelled. Reason: ${c.reason}. Contact SUSALI if this is a mistake.`,
+    vars: (c) => [c.name, c.no, c.reason, c.link],
   },
   ESCALATION: {
     label: "Referral pending past limit",
@@ -143,7 +169,7 @@ async function context(referral, extra = {}) {
   return {
     r,
     no: r.referralNo,
-    name: patientOf(r).relation === "Self" ? patientOf(r).name : `${patientOf(r).name} (${patientOf(r).relation} of ${r.employee?.fullName || snap.name})`,
+    name: patientOf(r).relation === "Self" ? patientOf(r).name : `${patientOf(r).name} (${patientOf(r).relation === "Other" ? "family member" : patientOf(r).relation} of ${r.employee?.fullName || snap.name})`,
     empCode: snap.employeeCode || r.employee?.employeeCode,
     company: company?.name || "",
     hospital: r.hospital?.name || "a hospital to be assigned",
@@ -176,16 +202,27 @@ async function recipientsFor(group, r) {
   }
 }
 
+// Queues alerts after the response is sent, so buttons never wait for them.
+// Outside a request (scripts), it runs straight away.
+export async function notify(event, args) {
+  if (!EVENTS[event]) throw new Error("Unknown event " + event);
+  try {
+    after(() => notifyNow(event, args).catch((e) => console.error("notify", event, e)));
+  } catch {
+    await notifyNow(event, args);
+  }
+}
+
 // Writes Notification rows first; a worker sends them, so pages never wait.
-export async function notify(event, { referral, employee, extra } = {}) {
+export async function notifyNow(event, { referral, employee, extra } = {}) {
   const def = EVENTS[event];
   if (!def) throw new Error("Unknown event " + event);
-  const overrides = (await getTemplateOverrides())[event] || {};
+  const [allOverrides, rc] = await Promise.all([getTemplateOverrides(), referral ? context(referral, extra) : null]);
+  const overrides = allOverrides[event] || {};
   const templateName = overrides.whatsappTemplate || def.template;
 
-  let c;
-  if (referral) c = await context(referral, extra);
-  else {
+  let c = rc;
+  if (!referral) {
     const company = employee.company || (await prisma.company.findUnique({ where: { id: employee.companyId } }));
     c = { name: employee.fullName, empCode: employee.employeeCode, company: company?.name || "", patientLink: appUrl() + "/login", link: appUrl() + "/login", ...extra };
     c.scope = { clusterId: company?.clusterId };
@@ -193,7 +230,9 @@ export async function notify(event, { referral, employee, extra } = {}) {
   const rows = [];
   const add = (row) => rows.push({ event, referralId: referral?.id || null, templateName, ...row });
 
-  for (const [group, channels] of Object.entries(def.to)) {
+  const groups = Object.entries(def.to);
+  const people = await Promise.all(groups.map(([group]) => group === "patient" || (group === "hospital" && extra?.skipHospital) ? [] : recipientsFor(group, c.r || c.scope || {})));
+  for (const [gi, [group, channels]] of groups.entries()) {
     if (group === "patient") {
       const emp = employee || c.r?.employee;
       if (!emp) continue;
@@ -209,13 +248,15 @@ export async function notify(event, { referral, employee, extra } = {}) {
           recipient: ch === E ? emp.email : emp.mobile,
           title: overrides.emailSubject && ch === E ? fill(overrides.emailSubject, c) : title,
           body,
-          payload: { vars: def.vars({ ...c, link }), link },
+          ...(def.patientTemplate ? { templateName: overrides.patientWhatsappTemplate || def.patientTemplate } : {}),
+          payload: { vars: (def.patientVars || def.vars)({ ...c, link }), link },
           status: ch === A ? "SENT" : "QUEUED",
         });
       }
       continue;
     }
-    const users = await recipientsFor(group, c.r || c.scope || {});
+    if (group === "hospital" && extra?.skipHospital) continue;
+    const users = people[gi];
     const body = group === "hospital" && def.hospitalBody ? def.hospitalBody(c) : def.body(c);
     const title = def.title(c);
     for (const u of users) {
@@ -278,7 +319,7 @@ const RETRY_MINUTES = [1, 5, 15];
 
 export async function sendOne(n) {
   if (n.channel === "WHATSAPP" || n.channel === "SMS") {
-    return msg91SendWhatsApp({ to: n.recipient, templateName: n.templateName, variables: n.payload?.vars || [] });
+    return sendWhatsApp({ to: n.recipient, templateName: n.templateName, variables: n.payload?.vars || [] });
   }
   if (n.channel === "EMAIL") {
     return sendEmail({

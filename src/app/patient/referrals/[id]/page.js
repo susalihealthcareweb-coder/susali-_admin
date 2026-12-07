@@ -42,7 +42,7 @@ export default async function PatientReferral({ params }) {
       <Link href="/patient/referrals" className="text-xs font-medium text-slate-500">← My referrals</Link>
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h1 className="text-2xl text-brand-900">{r.status === "DRAFT" ? "Draft referral" : r.referralNo}</h1>
+          <h1 className="text-2xl text-brand-900">{r.referralNo?.startsWith("DRAFT") ? "Draft referral" : r.referralNo}</h1>
           <p className="text-sm text-slate-500">For <b className="text-slate-700">{who.name}</b>{who.relation !== "Self" ? ` · ${who.relation}` : " · yourself"}</p>
         </div>
         <StatusBadge status={r.status} />

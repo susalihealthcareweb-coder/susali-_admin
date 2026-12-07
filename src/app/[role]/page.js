@@ -1,3 +1,4 @@
+import { roleFromSlug } from "@/lib/constants";
 import Link from "next/link";
 import { staffPage } from "@/lib/page";
 import { adminDashboard, supportDashboard, clusterDashboard, hospitalDashboard, chartData, hospitalPerformance } from "@/lib/dashboard";
@@ -9,7 +10,12 @@ import { listReferrals } from "@/lib/referral-queries";
 import { pendingRegistrations } from "@/lib/employees";
 import PatientLabel from "@/components/PatientLabel";
 
-export const metadata = { title: "Dashboard" };
+// Any one-word address (e.g. /typo) reaches this page; only real roles are a dashboard.
+export async function generateMetadata({ params }) {
+  const { role } = await params;
+  const r = roleFromSlug(role);
+  return { title: r && r !== "PATIENT" ? "Dashboard" : "Page not found" };
+}
 
 export default async function Dashboard({ params }) {
   const { me, base, role } = await staffPage(params);

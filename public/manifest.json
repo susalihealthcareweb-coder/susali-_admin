@@ -1,7 +1,7 @@
 {
   "name": "SUSALI Healthcare",
   "short_name": "SUSALI",
-  "description": "Hospital referrals for employees and Cluster Managers",
+  "description": "Hospital referrals for employees, their families and SUSALI staff",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

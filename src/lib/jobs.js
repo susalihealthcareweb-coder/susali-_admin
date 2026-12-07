@@ -1,6 +1,6 @@
 import { prisma } from "./prisma";
 import { overdue } from "./dashboard";
-import { notify, processQueue } from "./notify";
+import { notifyNow as notify, processQueue } from "./notify";
 import { audit } from "./audit";
 
 const STAGES = {

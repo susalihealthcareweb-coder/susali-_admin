@@ -18,7 +18,7 @@ export default function ReferralCard({ r, href, me, actions, waiting }) {
           <StatusBadge status={r.status} />
         </div>
         <div className="mt-2 flex items-center gap-2">
-          <span className="font-mono text-xs font-semibold text-brand-700">{r.referralNo}</span>
+          <span className="font-mono text-xs font-semibold text-brand-700">{r.referralNo?.startsWith("DRAFT") ? "Draft" : r.referralNo}</span>
           <UrgencyBadge urgency={r.urgency} />
         </div>
         <dl className="mt-3 space-y-1.5 text-xs text-slate-600">

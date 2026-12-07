@@ -59,7 +59,10 @@ export default function ReferralActions({ role, me, referral: r, hospitals, depa
     if (isAdmin && ["REJECTED", "CLOSED"].includes(r.status)) {
       blocks.push(<button key="reopen" className="btn-secondary w-full" onClick={() => setDialog("reopen")}>Reopen referral</button>);
     }
-    if (["SUBMITTED", "UNDER_VERIFICATION", "INFO_REQUESTED", "FORWARDED", "HOSPITAL_DECLINED"].includes(r.status)) {
+    if (["FORWARDED", "ACCEPTED"].includes(r.status)) {
+      blocks.push(<button key="change" className="btn-secondary w-full" onClick={() => setDialog("change")}>Change hospital</button>);
+    }
+    if (["SUBMITTED", "UNDER_VERIFICATION", "INFO_REQUESTED", "FORWARDED", "HOSPITAL_DECLINED", "ACCEPTED"].includes(r.status)) {
       blocks.push(<button key="cancel" className="btn-ghost w-full text-red-700" onClick={() => setDialog("cancel")}>Cancel referral</button>);
     }
     if (role === "SUPER_ADMIN") {
@@ -102,6 +105,9 @@ export default function ReferralActions({ role, me, referral: r, hospitals, depa
       <TextDialog open={dialog === "info"} title="Request information" label="What is missing or needs correcting?" field="note" min={5} onClose={() => setDialog(null)} busy={busy} submitLabel="Send to patient" onSubmit={(d) => act("request-info", d, "Sent back to the patient")} />
       <ReasonDialog open={dialog === "reject"} title="Reject referral" reasons={REJECT_REASONS} requireRemarks onClose={() => setDialog(null)} busy={busy} danger submitLabel="Reject" onSubmit={(d) => act("reject", d, "Referral rejected")} />
       <ReasonDialog open={dialog === "decline"} title="Decline referral" reasons={DECLINE_REASONS} onClose={() => setDialog(null)} busy={busy} danger submitLabel="Decline" note="The referral goes back to the Verification Queue so it can be sent to another hospital." onSubmit={(d) => act("decline", d, "Referral declined")} />
+      <Dialog open={dialog === "change"} onClose={() => setDialog(null)} title="Change hospital">
+        {dialog === "change" && <ForwardForm change r={r} hospitals={hospitals} departments={departments} busy={busy} onSubmit={(d) => act("change-hospital", d, "Hospital changed")} />}
+      </Dialog>
       <TextDialog open={dialog === "cancel"} title="Cancel referral" label="Reason" field="reason" min={0} onClose={() => setDialog(null)} busy={busy} danger submitLabel="Cancel referral" onSubmit={(d) => act("cancel", d, "Referral cancelled")} />
       <TextDialog open={dialog === "reopen"} title="Reopen referral" label="Reason for reopening" field="remarks" min={3} onClose={() => setDialog(null)} busy={busy} submitLabel="Reopen" onSubmit={(d) => act("reopen", d, "Referral reopened")} />
       <OverrideDialog open={dialog === "override"} onClose={() => setDialog(null)} busy={busy} current={r.status} onSubmit={(d) => act("override", d, "Status overridden")} />
@@ -112,20 +118,30 @@ export default function ReferralActions({ role, me, referral: r, hospitals, depa
   );
 }
 
-function ForwardForm({ r, hospitals, departments, busy, onSubmit }) {
+// Also used in "change" mode: sends a forwarded or accepted referral to a
+// different hospital, with a required reason.
+function ForwardForm({ r, hospitals: all, departments, busy, onSubmit, change = false }) {
   // `hospitals` arrive ranked; the first one marked `suggested` is SUSALI's pick.
+  const hospitals = change ? all.filter((x) => x.id !== r.hospitalId) : all;
   const suggested = hospitals.find((h) => h.suggested);
   const [departmentId, setDepartmentId] = useState(r.departmentId || "");
-  const [hospitalId, setHospitalId] = useState(r.hospitalId || suggested?.id || "");
+  const [hospitalId, setHospitalId] = useState(change ? suggested?.id || "" : r.hospitalId || suggested?.id || "");
+  const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
   const [called, setCalled] = useState(false);
   const [callNote, setCallNote] = useState("");
   const h = hospitals.find((x) => x.id === hospitalId);
   return (
-    <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); onSubmit({ hospitalId, departmentId, notes, patientContacted: called, callNote }); }}>
-      <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-        Check: employee is active, the referral letter number (and photo, if attached) is valid, the department is right, and there is no duplicate open referral.
-      </div>
+    <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); onSubmit({ hospitalId, departmentId, notes, patientContacted: called, callNote, ...(change ? { reason } : {}) }); }}>
+      {change ? (
+        <div className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
+          Now with <b>{r.hospital?.name || "the current hospital"}</b>{r.status === "ACCEPTED" ? " (already accepted)" : ""}. The new hospital receives it as a fresh referral to accept; the current one loses access. The patient is sent the new hospital&apos;s address.
+        </div>
+      ) : (
+        <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+          Check: employee is active, the referral letter number (and photo, if attached) is valid, the department is right, and there is no duplicate open referral.
+        </div>
+      )}
       <div>
         <label className="block"><span className="label">Department</span>
         <select className="input" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} required>
@@ -146,12 +162,18 @@ function ForwardForm({ r, hospitals, departments, busy, onSubmit }) {
         {suggested && <p className="mt-1 text-xs text-brand-700">★ SUSALI suggests <b>{suggested.name}</b>: offers this department{suggested.sameCity ? ", same city as the company" : ""}, {suggested.openReferrals} open referrals.</p>}
         {h && !h.offersDepartment && <p className="mt-1 text-xs text-amber-700">This hospital does not list the selected department.</p>}
       </div>
+      {change && (
+        <div>
+          <label className="block"><span className="label">Why is the hospital changing?</span>
+          <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} required minLength={3} maxLength={500} placeholder="e.g. Patient prefers a hospital closer to home" /></label>
+        </div>
+      )}
       <div>
         <label className="block"><span className="label">Notes for the hospital (optional)</span>
         <textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} /></label>
       </div>
       <CallPatient contact={r.contact} checked={called} onCheck={setCalled} note={callNote} onNote={setCallNote} />
-      <button className="btn-primary w-full py-2.5" disabled={busy || !hospitalId || !departmentId || !called}><span aria-hidden="true">✓</span> Accept &amp; send to hospital</button>
+      <button className="btn-primary w-full py-2.5" disabled={busy || !hospitalId || !departmentId || !called || (change && reason.trim().length < 3)}>{change ? "Send to the new hospital" : <><span aria-hidden="true">✓</span> Accept &amp; send to hospital</>}</button>
     </form>
   );
 }

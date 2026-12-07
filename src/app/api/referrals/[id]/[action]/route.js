@@ -9,7 +9,7 @@ import { audit } from "@/lib/audit";
 import { nextReferralNo } from "@/lib/counter";
 import { sendOtpTo, verifyOtpFor, OTP_MESSAGES } from "@/lib/otp";
 import { REQUIRED_FOR_SUBMIT, v } from "@/lib/validators";
-import { PATIENT_CANCELLABLE, STAFF_CANCELLABLE } from "@/lib/referral-flow";
+import { PATIENT_CANCELLABLE, STAFF_CANCELLABLE, HOSPITAL_CHANGEABLE } from "@/lib/referral-flow";
 import { VERIFIER_ROLES, ADMIN_ROLES, REJECT_REASONS, DECLINE_REASONS, STATUS } from "@/lib/constants";
 import { beneficiaryFields, patientSnapshot } from "@/lib/family";
 import { patientSideEmployee, isRaiser } from "@/lib/referral-owner";
@@ -24,11 +24,16 @@ const ACTIONS = {
     if (emp.approvalStatus === "PENDING") throw new ApiError(403, "This employee's registration is waiting for approval.");
     const missing = Object.entries(REQUIRED_FOR_SUBMIT).filter(([k]) => !r[k]).map(([, label]) => label);
     if (missing.length) throw new ApiError(400, `Please complete: ${missing.join(", ")}.`);
-    const company = await prisma.company.findUnique({ where: { id: emp.companyId }, select: { name: true } });
-    const who = await beneficiaryFields(emp, r.familyMemberId);
-    const snapshot = await patientSnapshot(emp, company?.name, who.familyMemberId);
+    const [company, who] = await Promise.all([
+      emp.company?.name ? emp.company : prisma.company.findUnique({ where: { id: emp.companyId }, select: { name: true } }),
+      beneficiaryFields(emp, r.familyMemberId),
+    ]);
+    const [snapshot, referralNo] = await Promise.all([
+      patientSnapshot(emp, company?.name, who.familyMemberId),
+      r.status === "DRAFT" ? nextReferralNo() : null,
+    ]);
     const data = { ...who, patientSnapshot: snapshot, submittedAt: new Date(), escalations: [], infoRequestNote: r.status === "INFO_REQUESTED" ? r.infoRequestNote : null };
-    if (r.status === "DRAFT") data.referralNo = await nextReferralNo();
+    if (referralNo) data.referralNo = referralNo;
     const by = me.role === "CLUSTER_MANAGER" ? " by Cluster Manager" : "";
     const updated = await changeStatus({ referral: r, to: "SUBMITTED", me, data, remarks: (r.status === "INFO_REQUESTED" ? "Resubmitted with updated details" : "Submitted") + by, req });
     await notify("REFERRAL_SUBMITTED", { referral: updated });
@@ -70,6 +75,34 @@ const ACTIONS = {
       referral: r, to: "FORWARDED", me, req,
       data: { hospitalId, departmentId, verifierNotes: d.notes, verifiedById: me.id, lockedById: null, forwardedAt: new Date(), declineReason: null, escalations: [] },
       remarks: `Patient contacted by phone${d.callNote ? ": " + d.callNote : ""}. Verified and forwarded to ${hospital.name}${changed}${d.notes ? ". Notes: " + d.notes : ""}`,
+    });
+    await notify("REFERRAL_FORWARDED", { referral: updated });
+    return updated;
+  },
+
+  // Sends a forwarded or accepted referral to a different hospital (the patient
+  // asked for another one, or the first cannot see them in time). The new
+  // hospital gets it as a fresh forward; the old one loses access.
+  async "change-hospital"(me, r, req, input) {
+    must(me, VERIFIER_ROLES);
+    if (!HOSPITAL_CHANGEABLE.includes(r.status)) throw new ApiError(409, "The hospital can only be changed before the patient visits.");
+    const d = z.object({
+      hospitalId: v.objectId, departmentId: v.optObjectId, notes: v.optStr,
+      reason: z.string().trim().min(3, "Say why the hospital is being changed").max(500),
+      patientContacted: z.boolean().optional(), callNote: z.string().trim().max(1000).optional().nullable(),
+    }).parse(input);
+    if (d.patientContacted !== true) throw new ApiError(400, "Call the patient first, then tick \"I spoke to the patient\".");
+    if (d.hospitalId === r.hospitalId) throw new ApiError(400, "Choose a different hospital.");
+    const [hospital, old] = await Promise.all([
+      prisma.hospital.findUnique({ where: { id: d.hospitalId } }),
+      r.hospitalId ? prisma.hospital.findUnique({ where: { id: r.hospitalId }, select: { name: true } }) : null,
+    ]);
+    if (!hospital?.isActive) throw new ApiError(400, "Choose an active hospital.");
+    const departmentId = d.departmentId || r.departmentId;
+    const updated = await changeStatus({
+      referral: r, to: "FORWARDED", me, req, action: "CHANGE_HOSPITAL",
+      data: { hospitalId: hospital.id, departmentId, verifierNotes: d.notes ?? r.verifierNotes, lockedById: null, forwardedAt: new Date(), acceptedAt: null, declineReason: null, escalations: [] },
+      remarks: `Hospital changed from ${old?.name || "none"} to ${hospital.name}: ${d.reason}. Patient contacted by phone${d.callNote ? ": " + d.callNote : ""}${d.notes ? ". Notes: " + d.notes : ""}`,
     });
     await notify("REFERRAL_FORWARDED", { referral: updated });
     return updated;
@@ -156,7 +189,9 @@ const ACTIONS = {
       await audit({ actor: me, action: "UPDATE", entity: "Referral", entityId: r.id, after: data, req });
       return updated;
     }
-    return changeStatus({ referral: r, to: "UNDER_TREATMENT", me, data, remarks: `${d.visitType === "OPD" ? "OPD" : "Admission"}${d.treatingDoctor ? " under " + d.treatingDoctor : ""}`, req });
+    const updated = await changeStatus({ referral: r, to: "UNDER_TREATMENT", me, data, remarks: `${d.visitType === "OPD" ? "OPD" : "Admission"}${d.treatingDoctor ? " under " + d.treatingDoctor : ""}`, req });
+    await notify("TREATMENT_STARTED", { referral: updated, extra: { visitType: d.visitType === "OPD" ? "OPD" : "admission" } });
+    return updated;
   },
 
   async complete(me, r, req) {
@@ -176,7 +211,12 @@ const ACTIONS = {
       must(me, VERIFIER_ROLES);
       if (!STAFF_CANCELLABLE.includes(r.status)) throw new ApiError(409, "This referral can no longer be cancelled.");
     }
-    return changeStatus({ referral: r, to: "CANCELLED", me, data: { lockedById: null }, remarks: reason || "Cancelled", req });
+    const updated = await changeStatus({ referral: r, to: "CANCELLED", me, data: { lockedById: null }, remarks: reason || "Cancelled", req });
+    // Drafts were never seen by anyone else; the hospital only hears if it had the referral.
+    if (r.status !== "DRAFT") {
+      await notify("REFERRAL_CANCELLED", { referral: updated, extra: { reason: reason || (me.kind === "patient" ? "Cancelled by the patient" : "Cancelled by SUSALI"), skipHospital: !["FORWARDED", "ACCEPTED"].includes(r.status) } });
+    }
+    return updated;
   },
 
   // Support closes a completed case after follow-up.

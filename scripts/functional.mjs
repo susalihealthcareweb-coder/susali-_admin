@@ -142,6 +142,67 @@ check("Sudo Admin cannot erase employee data", (await call(sudo, `/api/employees
 check("Super Admin erases the employee's personal data", (await call(su, `/api/employees/${regId}/erase`, { method: "POST", data: {} })).status === 200);
 check("the erased employee is signed out and cannot sign in", (await call(rt, "/api/me")).status === 401 && !(await patientLogin(regMobile)).token);
 
+// ---------- Change hospital / cancel after forwarding ----------
+{
+  const ht = (await login("hospital@susali.in")).token;
+  const act = (t, id, a, data = {}) => call(t, `/api/referrals/${id}/${a}`, { method: "POST", data });
+  const depts = (await call(pt, "/api/admin/departments")).rows || [];
+  const hospitals = (await call(su, "/api/admin/hospitals?active=1")).rows || [];
+  const deskHospital = (await call(ht, "/api/me")).me?.hospital?.id;
+  const other = hospitals.find((h) => h.id !== deskHospital);
+  const raise = async (no) => {
+    const d = await call(pt, "/api/referrals", { method: "POST", data: { referralLetterNo: no, departmentId: depts[0]?.id } });
+    await act(pt, d.referral?.id, "submit");
+    await act(sp, d.referral?.id, "forward", { hospitalId: deskHospital, departmentId: depts[0]?.id, patientContacted: true });
+    return d.referral?.id;
+  };
+  const a = await raise(`QA/CHG/${rnd().slice(0, 4)}`);
+  check("the hospital accepts the forwarded referral", (await act(ht, a, "accept")).referral?.status === "ACCEPTED");
+  check("changing hospital needs a reason", (await act(sp, a, "change-hospital", { hospitalId: other?.id, patientContacted: true })).status === 400);
+  check("changing hospital needs the patient call", (await act(sp, a, "change-hospital", { hospitalId: other?.id, reason: "Patient moved" })).status === 400);
+  check("the same hospital is refused", (await act(sp, a, "change-hospital", { hospitalId: deskHospital, reason: "Patient moved", patientContacted: true })).status === 400);
+  check("the hospital cannot change the hospital", [403, 404].includes((await act(ht, a, "change-hospital", { hospitalId: other?.id, reason: "x x x", patientContacted: true })).status));
+  check("the Cluster Manager cannot change the hospital", [403, 404].includes((await act(cm, a, "change-hospital", { hospitalId: other?.id, reason: "x x x", patientContacted: true })).status));
+  r = await act(sp, a, "change-hospital", { hospitalId: other?.id, reason: "Patient prefers a closer hospital", patientContacted: true, callNote: "Agreed" });
+  check("Support moves an accepted referral to another hospital", r.referral?.status === "FORWARDED" && r.referral?.hospitalId === other?.id && !r.referral?.acceptedAt, r);
+  check("the old hospital loses access", [403, 404].includes((await call(ht, `/api/referrals/${a}`)).status));
+  const tl = await call(sp, `/api/referrals/${a}`);
+  check("the change is in the timeline with its reason", JSON.stringify(tl).includes("Hospital changed from"), tl.status);
+  check("the patient sees the new hospital", (await call(pt, `/api/referrals/${a}`)).referral?.hospitalId === other?.id);
+  check("Support cancels the moved referral", (await act(sp, a, "cancel", { reason: "QA" })).referral?.status === "CANCELLED");
+  check("a cancelled referral cannot change hospital", (await act(sp, a, "change-hospital", { hospitalId: deskHospital, reason: "Patient moved", patientContacted: true })).status === 409);
+
+  const b = await raise(`QA/CAN/${rnd().slice(0, 4)}`);
+  await act(ht, b, "accept");
+  check("Support cancels a referral the hospital already accepted", (await act(sp, b, "cancel", { reason: "Patient no longer needs it" })).referral?.status === "CANCELLED");
+
+  // Alerts are written just after the response; give them a moment.
+  await new Promise((res) => setTimeout(res, 2500));
+  const inbox = async (t, id) => ((await call(t, "/api/notifications?pageSize=100")).rows || []).filter((n) => n.referralId === id).map((n) => n.title).join(" | ");
+  const pb = await inbox(pt, b);
+  check("patient is told the referral was received", /received|New referral/i.test(pb), pb);
+  check("patient is told the hospital accepted", /accepted/i.test(pb), pb);
+  check("patient is told it was cancelled", /cancelled/i.test(pb), pb);
+  check("the hospital is told an accepted referral was cancelled", /cancelled/i.test(await inbox(ht, b)));
+  check("Super Admin is alerted to the new referral", /New referral/i.test(await inbox(su, b)));
+  check("Sudo Admin is alerted to the new referral", /New referral/i.test(await inbox(sudo, b)));
+}
+
+// ---------- Forgot password (staff) ----------
+{
+  const em = `qa-reset-${rnd()}@susali.test`;
+  await call(su, "/api/admin/users", { method: "POST", data: { name: "QA Reset", email: em, mobile: newMobile(), role: "SUPPORT", password: "QaTest@123" } });
+  check("forgot password sends a code", (await call(null, "/api/auth/password/forgot", { method: "POST", data: { email: em.toUpperCase() } })).sent === true);
+  check("an unknown email gets the same answer", (await call(null, "/api/auth/password/forgot", { method: "POST", data: { email: `nobody-${rnd()}@susali.test` } })).sent === true);
+  check("a bad email is refused", (await call(null, "/api/auth/password/forgot", { method: "POST", data: { email: "not-an-email" } })).status === 400);
+  check("a wrong code is refused", (await call(null, "/api/auth/password/reset", { method: "POST", data: { email: em, otp: "000000", password: "NewPass@789" } })).status === 400);
+  check("a short new password is refused", (await call(null, "/api/auth/password/reset", { method: "POST", data: { email: em, otp: OTP, password: "short" } })).status === 400);
+  check("the right code sets a new password", (await call(null, "/api/auth/password/reset", { method: "POST", data: { email: em, otp: OTP, password: "NewPass@789" } })).reset === true);
+  check("the old password stops working", (await login(em, "QaTest@123")).status === 401);
+  check("the new password works", (await login(em, "NewPass@789")).me?.role === "SUPPORT");
+  check("the code cannot be used twice", (await call(null, "/api/auth/password/reset", { method: "POST", data: { email: em, otp: OTP, password: "Another@789" } })).status === 400);
+}
+
 // ---------- File links ----------
 check("a tampered file link is refused", (await call(null, "/api/files?key=referrals/x/y.pdf&exp=9999999999&sig=bad")).status === 403);
 

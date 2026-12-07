@@ -167,7 +167,10 @@ function EmailPanel({ next }) {
         <input id="email" className="input py-2.5 text-base" type="email" autoComplete="username" placeholder="you@company.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
       </div>
       <div>
-        <label className="label" htmlFor="password">Password</label>
+        <div className="flex items-center justify-between">
+          <label className="label" htmlFor="password">Password</label>
+          <Link href="/forgot-password" className="link mb-1 text-xs">Forgot password?</Link>
+        </div>
         <div className="relative">
           <input id="password" className="input py-2.5 pr-11 text-base" type={show ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           <button type="button" onClick={() => setShow(!show)} className="absolute inset-y-0 right-0 grid w-11 place-items-center text-slate-400 transition hover:text-slate-700" aria-label={show ? "Hide password" : "Show password"}><Icon name={show ? "eyeOff" : "eye"} /></button>

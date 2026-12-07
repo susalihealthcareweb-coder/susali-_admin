@@ -4,6 +4,7 @@ import { PageHeader, Badge, Pagination, Tabs } from "@/components/ui";
 import RetryButton from "@/components/RetryButton";
 import { fmtDateTime } from "@/lib/format";
 import { msg91Configured } from "@/lib/msg91";
+import { whatsappProvider } from "@/lib/whatsapp";
 import { smtpConfigured } from "@/lib/mailer";
 
 export const metadata = { title: "Message health" };
@@ -25,10 +26,10 @@ export default async function Messages({ params, searchParams }) {
   const c = Object.fromEntries(counts.map((x) => [x.status, x._count._all]));
   return (
     <>
-      <PageHeader title="Message health" subtitle="WhatsApp (MSG91) and email (SMTP) deliveries. Failed sends retry at 1, 5 and 15 minutes." />
-      {(!msg91Configured() || !smtpConfigured()) && (
+      <PageHeader title="Message health" subtitle="WhatsApp (Meta or MSG91) and email (SMTP) deliveries. Failed sends retry at 1, 5 and 15 minutes." />
+      {(!msg91Configured() || !smtpConfigured() || !whatsappProvider()) && (
         <div className="mb-4 rounded-lg bg-amber-50 px-4 py-2.5 text-sm text-amber-800">
-          {!msg91Configured() && "MSG91 is not configured, so WhatsApp and OTP are simulated in development. "}
+          {!msg91Configured() && "MSG91 is not configured, so OTP SMS is simulated in development. "}{!whatsappProvider() && "WhatsApp is not configured (Meta or MSG91), so WhatsApp alerts are not sent. "}
           {!smtpConfigured() && "SMTP is not configured, so emails are simulated in development."}
         </div>
       )}

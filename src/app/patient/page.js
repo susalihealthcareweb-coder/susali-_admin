@@ -40,7 +40,7 @@ export default async function PatientHome() {
         <Link key={r.id} href={`/patient/referrals/${r.id}`} className="lift card card-pad block space-y-4 hover:border-brand-500">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="font-mono text-sm font-semibold">{r.status === "DRAFT" ? "Draft referral" : r.referralNo}</div>
+              <div className="font-mono text-sm font-semibold">{r.referralNo?.startsWith("DRAFT") ? "Draft referral" : r.referralNo}</div>
               <div className="text-xs text-slate-500">{r.patientRelation && r.patientRelation !== "Self" ? <><b className="text-gold-700">{r.patientName}</b> ({r.patientRelation}) · </> : ""}Updated {fmtDateTime(r.updatedAt)}</div>
             </div>
             <StatusBadge status={r.status} />
