@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/session";
 import { homeFor } from "@/lib/constants";
 import { Brand, FullLogo, Waves } from "@/components/Brand";
 import Icon from "@/components/Icon";
+import CompanyInfo from "@/components/CompanyInfo";
 
 const STEPS = [
   ["referral", "Submit", "Enter the referral letter for yourself or a family member"],
@@ -56,6 +57,7 @@ export default async function Home() {
       <footer className="relative space-y-2 pb-6 text-center">
         <Brand size={26} />
         <p className="text-xs text-slate-500"><Link className="hover:underline" href="/privacy">Privacy policy</Link> · <Link className="hover:underline" href="/account-deletion">Delete your account</Link></p>
+        <CompanyInfo className="relative z-10 mx-auto w-fit max-w-md rounded-xl bg-[#faf6ef]/95 px-4 py-2 shadow-sm ring-1 ring-gold-200/60" />
       </footer>
     </main>
   );

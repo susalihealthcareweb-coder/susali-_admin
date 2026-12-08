@@ -1,5 +1,6 @@
 import Link from "next/link";
 import LegalPage from "@/components/LegalPage";
+import CompanyInfo from "@/components/CompanyInfo";
 
 export const metadata = { title: "Privacy policy" };
 
@@ -41,6 +42,7 @@ export default function Privacy() {
 
       <h2 className="font-display text-2xl font-bold text-brand-900">Contact</h2>
       <p>SUSALI Healthcare · Grievance Officer · <a className="link" href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
+      <CompanyInfo className="mt-2" />
     </LegalPage>
   );
 }
