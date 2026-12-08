@@ -15,7 +15,7 @@ export const EVENTS = {
   EMPLOYEE_ADDED: {
     label: "Employee added",
     to: { patient: [W] },
-    template: "susali_welcome",
+    template: "susali_account_active",
     title: () => "Welcome to SUSALI",
     body: (c) => `Hi ${c.name}, you are registered on SUSALI by ${c.company}. Log in with this mobile number to raise and track hospital referrals.`,
     vars: (c) => [c.name, c.company, c.patientLink],
