@@ -53,6 +53,7 @@ enum DocCategory {
   OTHER
 }
 
+
 enum Channel {
   WHATSAPP
   EMAIL
