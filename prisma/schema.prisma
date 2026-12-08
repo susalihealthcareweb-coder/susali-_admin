@@ -83,6 +83,7 @@ model User {
   muteWhatsapp        Boolean                 @default(false)
   muteEmail           Boolean                 @default(false)
   lastLoginAt         DateTime?
+  passwordChangedAt   DateTime? // Sessions started before this are signed out
   deletionRequestedAt DateTime? // Added: account deletion requested from the app
   createdAt           DateTime                @default(now())
   updatedAt           DateTime                @updatedAt

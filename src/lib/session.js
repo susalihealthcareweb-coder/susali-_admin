@@ -27,6 +27,9 @@ export async function loadPerson(s) {
   }
   const user = await prisma.user.findUnique({ where: { id: s.id } });
   if (!user || !user.isActive) return null;
+  // A password change signs out every session started before it (sessions
+  // without a sign-in time predate this check and are treated the same way).
+  if (user.passwordChangedAt && !(s.signedInAt >= user.passwordChangedAt.getTime())) return null;
   return {
     kind: "staff",
     role: user.role,

@@ -47,7 +47,8 @@ export default async function ReferralPage({ params }) {
     isVerifier ? suggestHospitals(r) : [],
     isVerifier ? prisma.department.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : [],
     ["SUPER_ADMIN", "SUDO_ADMIN"].includes(role) ? prisma.user.findMany({ where: { isActive: true, role: { in: VERIFIER_ROLES } }, select: { id: true, name: true }, orderBy: { name: "asc" } }) : [],
-    isVerifier ? prisma.referral.findMany({ where: { id: { not: r.id }, employeeId: r.employeeId, departmentId: r.departmentId || undefined, status: { notIn: ["DRAFT", "REJECTED", "CANCELLED", "CLOSED"] } }, select: { id: true, referralNo: true, status: true, familyMemberId: true } }).then((x) => x.filter((d) => (d.familyMemberId || null) === (r.familyMemberId || null))) : [],
+    // Same person, same department, still open. Without a department there is nothing to compare.
+    isVerifier && r.departmentId ? prisma.referral.findMany({ where: { id: { not: r.id }, employeeId: r.employeeId, departmentId: r.departmentId, status: { notIn: ["DRAFT", "REJECTED", "CANCELLED", "CLOSED", "COMPLETED"] } }, select: { id: true, referralNo: true, status: true, familyMemberId: true }, orderBy: { createdAt: "desc" } }).then((x) => x.filter((d) => (d.familyMemberId || null) === (r.familyMemberId || null))) : [],
   ]);
 
   const letter = r.documents.filter((d) => PATIENT_DOC_CATEGORIES.includes(d.category));
@@ -70,8 +71,9 @@ export default async function ReferralPage({ params }) {
       )}
       {isVerifier && duplicates.length > 0 && (
         <div className="rounded-lg bg-red-50 px-4 py-2.5 text-sm text-red-800">
-          Possible duplicate: this patient has another open referral for the same department —{" "}
-          {duplicates.map((d, i) => <span key={d.id}>{i ? ", " : ""}<Link className="underline" href={`${base}/referrals/${d.id}`}>{d.referralNo}</Link> ({STATUS[d.status].label})</span>)}
+          Possible duplicate: this patient has {duplicates.length === 1 ? "another open referral" : `${duplicates.length} other open referrals`} for the same department —{" "}
+          {duplicates.slice(0, 3).map((d, i) => <span key={d.id}>{i ? ", " : ""}<Link className="underline" href={`${base}/referrals/${d.id}`}>{d.referralNo}</Link> ({STATUS[d.status].label})</span>)}
+          {duplicates.length > 3 && <span> and {duplicates.length - 3} more</span>}
         </div>
       )}
       {r.escalations?.length > 0 && !["COMPLETED", "CLOSED", "CANCELLED", "REJECTED"].includes(r.status) && isVerifier && (

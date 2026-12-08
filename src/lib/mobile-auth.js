@@ -5,7 +5,8 @@ import { ok } from "./api";
 
 // What the app needs about the signed-in person, plus a fresh token.
 export async function mobileSession(person) {
-  const me = await loadPerson(person);
+  // A sign-in happening now: newer than any password change.
+  const me = await loadPerson({ ...person, signedInAt: Date.now() });
   const token = await issueMobileToken({ id: person.id, role: person.role });
   return ok({ token, me: await profileOf(me) });
 }

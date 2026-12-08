@@ -55,10 +55,19 @@ export default async function Audit({ params, searchParams }) {
 }
 
 // "verifierNotes: null, lockedById: …" → "Verifier notes: Letter checked · Hospital: …" (empty values left out).
+// Nested details (like the patient snapshot) read the same way, in brackets.
 function readable(obj) {
   if (typeof obj !== "object" || obj === null) return String(obj);
+  if (Array.isArray(obj)) return obj.map(readable).filter(Boolean).join(", ");
   return Object.entries(obj)
     .filter(([, v]) => v !== null && v !== undefined && v !== "" && !(Array.isArray(v) && !v.length))
-    .map(([k, v]) => `${k.replace(/Id$/, "").replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase())}: ${typeof v === "object" ? JSON.stringify(v) : v}`)
+    .map(([k, v]) => {
+      const label = k.replace(/Id$/, "").replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
+      if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) return `${label}: ${fmtDateTime(v)}`;
+      if (typeof v !== "object") return `${label}: ${v}`;
+      const inner = readable(v);
+      return inner ? `${label}: ${Array.isArray(v) ? inner : `(${inner})`}` : null;
+    })
+    .filter(Boolean)
     .join(" · ");
 }

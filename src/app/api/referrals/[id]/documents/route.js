@@ -21,6 +21,8 @@ export const POST = route(async (req, { id }) => {
   const r = await getScopedReferral(me, id);
   if (me.role === "CLUSTER_MANAGER" && !isRaiser(me, r)) throw new ApiError(403, "Only the Cluster Manager who raised this referral can add files.");
   if (me.role !== "HOSPITAL_USER" && !["DRAFT", "INFO_REQUESTED"].includes(r.status)) throw new ApiError(409, "Files can be added only while the referral is a draft or needs information.");
+  // Same window as the upload link (api/uploads/sign): hospitals add files only after the visit.
+  if (me.role === "HOSPITAL_USER" && !["VISITED", "UNDER_TREATMENT", "COMPLETED"].includes(r.status)) throw new ApiError(409, "Documents can be uploaded after the patient visits.");
   const input = await body(req, z.object({
     key: z.string().min(5),
     category: z.string(),
@@ -36,6 +38,8 @@ export const POST = route(async (req, { id }) => {
     throw new ApiError(400, "Enter the bill amount.");
   }
   if (!input.key.startsWith(`referrals/${r.id}/`)) throw new ApiError(400, "Upload key does not match this referral.");
+  // Each uploaded file is saved once; re-using a key would duplicate or re-label another file.
+  if (await prisma.document.findFirst({ where: { storageKey: input.key }, select: { id: true } })) throw new ApiError(409, "This file is already attached.");
   if (!ALLOWED_MIME.includes(input.mimeType)) throw new ApiError(400, "File type not allowed.");
   const allowed = me.role === "HOSPITAL_USER" ? HOSPITAL_DOC_CATEGORIES : PATIENT_DOC_CATEGORIES;
   if (!allowed.includes(input.category)) throw new ApiError(400, "Invalid category.");

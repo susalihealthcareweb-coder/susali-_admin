@@ -25,7 +25,10 @@ export const PATCH = route(async (req, { id }) => {
   checkRoleFields(merged);
   const { password, ...rest } = data;
   const update = { ...rest, clusterIds: merged.clusterIds, hospitalId: merged.hospitalId };
-  if (password) update.passwordHash = await bcrypt.hash(password, 10);
+  if (password) {
+    update.passwordHash = await bcrypt.hash(password, 10);
+    update.passwordChangedAt = new Date(); // signs out that person's other sessions
+  }
   const user = await prisma.user.update({ where: { id }, data: update, select: SAFE_USER });
   await syncClusterManagers(id, user.role === "CLUSTER_MANAGER" ? user.clusterIds : []);
   await audit({ actor: me, action: password ? "UPDATE_WITH_PASSWORD" : "UPDATE", entity: "User", entityId: id, before, after: rest, req });

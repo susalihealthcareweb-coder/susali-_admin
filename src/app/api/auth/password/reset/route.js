@@ -18,7 +18,7 @@ export const POST = route(async (req) => {
   if (!user?.mobile) throw new ApiError(400, OTP_MESSAGES.expired);
   const res = await verifyOtpFor(user.mobile, d.otp, RESET_PURPOSE);
   if (res !== "ok") throw new ApiError(400, OTP_MESSAGES[res] || "Code check failed.");
-  await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(d.password, 10) } });
+  await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(d.password, 10), passwordChangedAt: new Date() } });
   await audit({ actor: { id: user.id, role: user.role }, action: "PASSWORD_RESET", entity: "User", entityId: user.id, req });
   return ok({ reset: true });
 });

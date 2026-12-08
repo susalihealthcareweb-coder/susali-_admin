@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { route, body, ok, ApiError } from "@/lib/api";
-import { sendOtpTo, OTP_MESSAGES, otpIsTemporary } from "@/lib/otp";
+import { route, body, ok } from "@/lib/api";
+import { sendOtpTo, otpIsTemporary } from "@/lib/otp";
 import { findStaffByEmail, RESET_PURPOSE } from "@/lib/password-reset";
 
 // Step 1: send a reset code to the staff member's registered mobile.
@@ -9,9 +9,8 @@ import { findStaffByEmail, RESET_PURPOSE } from "@/lib/password-reset";
 export const POST = route(async (req) => {
   const { email } = await body(req, z.object({ email: z.string().trim().email("Enter a valid email address.").max(200) }));
   const user = await findStaffByEmail(email);
-  if (user?.mobile) {
-    const res = await sendOtpTo(user.mobile, RESET_PURPOSE);
-    if (res !== "ok") throw new ApiError(429, OTP_MESSAGES[res]);
-  }
+  // A throttled resend is skipped quietly: answering "too many attempts" only
+  // for real accounts would reveal which emails exist. The earlier code still works.
+  if (user?.mobile) await sendOtpTo(user.mobile, RESET_PURPOSE);
   return ok({ sent: true, resendAfter: 30, dev: otpIsTemporary() });
 });

@@ -7,7 +7,8 @@
 //    Add --reset (npm run test:e2e -- --reset) to wipe the test database first.
 // 2. Starts its own server on port 3200 (own build folder, so your dev server
 //    can keep running) with SMS, WhatsApp and email simulated.
-// 3. Runs the website workflow test (scripts/e2e.mjs) and, if ../susali-mobile
+// 3. Runs the website workflow test (scripts/e2e.mjs), the functional and
+//    security tests (functional.mjs, security.mjs) and, if ../susali-mobile
 //    exists, the mobile app API test (../susali-mobile/scripts/api-check.mjs).
 // 4. With --screens, also taps through the app in the iOS simulator with
 //    Maestro (../susali-mobile/.maestro). Needs Maestro installed and the test
@@ -125,6 +126,7 @@ try {
   await run("node", ["-e", `const { PrismaClient } = require("@prisma/client"); const p = new PrismaClient(); (async () => { const e = await p.employee.findUnique({ where: { mobile: "9010561998" } }); const r = await p.familyMember.updateMany({ where: { employeeId: e.id, isActive: true, fullName: { notIn: ["Srinivas Prasad", "Aarav Prasad", "Kamala Devi"] } }, data: { isActive: false } }); console.log("Retired " + r.count + " test family members"); await p.$disconnect(); })();`]);
 
   step("Website workflow (scripts/e2e.mjs)");
+  await clearTestOtps(); // a recent manual sign-in on the test server would trip the 30-second resend wait
   results.push(["website", await run("node", ["scripts/e2e.mjs", BASE])]);
 
   step("Functional checks (scripts/functional.mjs)");
@@ -139,6 +141,11 @@ try {
   } else {
     console.log("(skipping mobile app tests: ../susali-mobile not found)");
   }
+
+  // Last: it uses up OTP and login attempts on throwaway accounts.
+  step("Security and robustness (scripts/security.mjs)");
+  await clearTestOtps();
+  results.push(["security", await run("node", ["scripts/security.mjs", BASE])]);
 
   if (process.argv.includes("--screens")) {
     step("App screens in the iOS simulator (Maestro)");

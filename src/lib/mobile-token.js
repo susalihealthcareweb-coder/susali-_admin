@@ -7,7 +7,8 @@ const ISSUER = "susali";
 const AUDIENCE = "susali-mobile";
 
 export async function issueMobileToken({ id, role }) {
-  return new SignJWT({ role })
+  // sat: sign-in time in milliseconds (iat is whole seconds), checked against password changes.
+  return new SignJWT({ role, sat: Date.now() })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(id)
     .setIssuer(ISSUER)
@@ -22,7 +23,7 @@ export async function readMobileToken(authHeader) {
   if (!m) return null;
   try {
     const { payload } = await jwtVerify(m[1], key(), { issuer: ISSUER, audience: AUDIENCE });
-    return payload.sub && payload.role ? { id: payload.sub, role: payload.role } : null;
+    return payload.sub && payload.role ? { id: payload.sub, role: payload.role, signedInAt: payload.sat ?? payload.iat * 1000 } : null;
   } catch {
     return null;
   }

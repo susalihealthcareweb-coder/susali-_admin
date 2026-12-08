@@ -32,11 +32,12 @@ export const authConfig = {
       if (user) {
         token.uid = user.id;
         token.role = user.role;
+        token.signedInAt = Date.now(); // kept across refreshes, unlike iat
       }
       return token;
     },
     session({ session, token }) {
-      session.user = { ...session.user, id: token.uid, role: token.role };
+      session.user = { ...session.user, id: token.uid, role: token.role, signedInAt: token.signedInAt };
       return session;
     },
   },
