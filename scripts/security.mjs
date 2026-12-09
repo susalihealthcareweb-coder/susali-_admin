@@ -43,7 +43,7 @@ const PROTECTED = [
   ["GET", `/api/companies/${BAD_ID}/employees/template`], ["GET", `/api/companies/${BAD_ID}/visits`],
   ["GET", "/api/admin/users"], ["GET", "/api/admin/settings"], ["GET", "/api/admin/audit-logs"], ["GET", "/api/admin/hospitals"],
   ["GET", "/api/notifications"], ["POST", "/api/notifications/read-all"], ["GET", "/api/registrations"], ["GET", "/api/reports/export"],
-  ["GET", "/api/dashboard/super-admin"], ["GET", "/api/patient/profile"], ["GET", "/api/patient/family"], ["POST", "/api/patient/consent"],
+  ["GET", "/api/reports/options"], ["GET", "/api/dashboard/super-admin"], ["GET", "/api/patient/profile"], ["GET", "/api/patient/family"], ["POST", "/api/patient/consent"],
   ["GET", `/api/documents/${BAD_ID}/url`], ["POST", "/api/uploads/sign"], ["POST", "/api/me/delete-request"],
   ["GET", "/api/cron/escalations"], ["GET", "/api/cron/notifications"], ["GET", "/api/cron/daily-summary"],
 ];

@@ -35,5 +35,6 @@ export const GET = route(async (req) => {
     rows: rows.map(({ _count, ...e }) => ({ ...e, companyName: cname[e.companyId], familyCount: _count.familyMembers })),
     total,
     page,
+    pages: Math.max(1, Math.ceil(total / take)),
   });
 });

@@ -186,6 +186,8 @@ check("Excel export", res.headers.get("content-type"), (t) => t?.includes("sprea
 res = await admin.req("/api/reports/export?format=pdf", { raw: true });
 const pdf = Buffer.from(await res.arrayBuffer());
 check("PDF export", pdf.subarray(0, 4).toString(), (t) => t === "%PDF");
+check("report filters for admin", await admin.req("/api/reports/options"), (x) => x.status === 200 && x.data.hospitals.length >= 1 && x.data.companies.length >= 1 && x.data.clusters.length >= 1);
+check("report filters for hospital are empty (own hospital only)", await hospital.req("/api/reports/options"), (x) => x.status === 200 && !x.data.hospitals.length && !x.data.companies.length);
 check("hospital export scoped", await hospital.req("/api/reports/export?format=xlsx", { raw: true }).then((x) => x.status), (s) => s === 200);
 check("cron refuses without secret", await admin.req("/api/cron/notifications"), is(401));
 check("cron notifications runs", await admin.req(`/api/cron/notifications?secret=${process.env.CRON_SECRET}`), is(200));
@@ -255,6 +257,7 @@ check("support rejects without locking first", await support.req(`/api/referrals
 
 // Cluster Manager: no companies, no reports; raises referrals for employees
 check("CM cannot add a company", await cm.req("/api/companies", { method: "POST", json: { name: "X Ltd", address: "Road", city: "Hyd", state: "TS", pincode: "500001" } }), is(403));
+check("CM cannot load report filters", await cm.req("/api/reports/options"), is(403));
 check("CM cannot export reports", (await cm.req("/api/reports/export?format=xlsx", { raw: true })).status, (st) => st === 403);
 const lak = (await cm.req(`/api/companies/${comp.id}/employees?q=9010561998`)).data.rows[0];
 const fam = await cm.req(`/api/employees/${lak.id}/family`, { method: "POST", json: { fullName: "CM Added Niece", relation: "Other", gender: "Female", dateOfBirth: "2010-06-01" } });
