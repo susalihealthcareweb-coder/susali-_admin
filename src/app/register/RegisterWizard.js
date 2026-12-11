@@ -248,7 +248,7 @@ function VerifyStep({ v, setV, onDone }) {
           </div>
           <label className="flex cursor-pointer items-start gap-3 rounded-xl p-3 text-sm ring-1 ring-slate-200 transition hover:bg-slate-50">
             <input type="checkbox" className="mt-0.5 h-4 w-4 accent-brand-700" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-            <span className="text-slate-600">I agree that SUSALI may use my personal and health details only to manage my hospital referrals, under the Digital Personal Data Protection Act, 2023. My Cluster Manager sees referral status but not my medical documents.</span>
+            <span className="text-slate-600">I agree that SUSALI may use my personal and health details only to manage my hospital referrals, under the Digital Personal Data Protection Act, 2023. My Cluster Manager sees referral status but not my medical documents. I accept the <a href="/terms" target="_blank" className="link">Terms and conditions</a> and <a href="/privacy" target="_blank" className="link">Privacy policy</a>.</span>
           </label>
           <button className="btn-primary w-full py-2.5" disabled={busy || otp.length !== 6 || !consent}>{busy ? <Spinner /> : null}{busy ? "Registering…" : "Verify and register"}</button>
         </div>

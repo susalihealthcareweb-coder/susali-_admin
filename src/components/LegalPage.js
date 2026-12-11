@@ -13,7 +13,7 @@ export default function LegalPage({ title, updated, children }) {
         <div className="gold-rule mt-4 w-24" />
         <article className="legal mt-8 space-y-5 text-[15px] leading-7 text-slate-700">{children}</article>
         <p className="mt-12 text-sm text-slate-500">
-          <Link className="link" href="/privacy">Privacy policy</Link> · <Link className="link" href="/account-deletion">Delete your account</Link> · <Link className="link" href="/login">Log in</Link>
+          <Link className="link" href="/privacy">Privacy policy</Link> · <Link className="link" href="/terms">Terms and conditions</Link> · <Link className="link" href="/account-deletion">Delete your account</Link> · <Link className="link" href="/login">Log in</Link>
         </p>
       </div>
     </main>

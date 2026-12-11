@@ -50,7 +50,7 @@ export default function LoginForm({ next, initialMode }) {
         <span className="text-slate-600">New employee? </span>
         <Link href="/register" className="group inline-flex items-center gap-1 font-semibold text-brand-700">Register yourself <Icon name="arrowRight" size={15} className="transition-transform group-hover:translate-x-1" /></Link>
       </div>
-      <p className="mt-4 text-center text-xs text-slate-400"><Link href="/privacy" className="hover:underline">Privacy policy</Link></p>
+      <p className="mt-4 text-center text-xs text-slate-400"><Link href="/privacy" className="hover:underline">Privacy policy</Link> · <Link href="/terms" className="hover:underline">Terms and conditions</Link></p>
     </div>
   );
 }
