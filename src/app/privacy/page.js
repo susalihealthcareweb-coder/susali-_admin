@@ -9,7 +9,7 @@ const H2 = ({ children }) => <h2 className="font-display text-2xl font-bold text
 
 export default function Privacy() {
   return (
-    <LegalPage title="Privacy policy" updated="11 December 2026">
+    <LegalPage title="Privacy policy" updated="28 December 2026">
       <p>This policy is published by <b>{COMPANY.legalName}</b> (&ldquo;SUSALI&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;). It covers the SUSALI website at susalihealthcareservices.in and the SUSALI mobile app for Android and iPhone (together, the &ldquo;Service&rdquo;). The Service helps company employees and their families move from a dispensary referral to hospital treatment and back. This policy explains what personal data we collect, why, who sees it, how long we keep it, and your rights under India&apos;s Digital Personal Data Protection Act, 2023 (&ldquo;DPDP Act&rdquo;) and the Information Technology Act, 2000. By using the Service you also agree to our <Link className="link" href="/terms">Terms and conditions</Link>.</p>
 
       <H2>What we collect</H2>
@@ -37,6 +37,9 @@ export default function Privacy() {
         <li><b>Authorities</b>, only when the law requires us to share information.</li>
       </ul>
       <p>Every view or download of a medical document is recorded.</p>
+
+      <H2>Our role and the hospital&apos;s role</H2>
+      <p>SUSALI is a bridge between the patient and the hospital. We are not a hospital and do not provide treatment. We share your referral details with the hospital your referral is forwarded to, so it can treat you. The hospital is responsible for your treatment and for the medical records it creates and keeps, under its own privacy practices. SUSALI remains responsible for protecting the personal data we hold in our Service.</p>
 
       <H2>Children and family members</H2>
       <p>Accounts are for adult employees. If you add a family member who is under 18, you confirm that you are their parent or lawful guardian and consent to us processing their data for their referrals. If you add another adult, you confirm they have agreed to it.</p>

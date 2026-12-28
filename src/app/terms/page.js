@@ -11,16 +11,20 @@ const H2 = ({ children }) => <h2 className="font-display text-2xl font-bold text
 // Terms of use for the SUSALI website and mobile apps (linked from the apps and stores).
 export default function Terms() {
   return (
-    <LegalPage title="Terms and conditions" updated="11 December 2026">
+    <LegalPage title="Terms and conditions" updated="28 December 2026">
       <p>These terms govern your use of the SUSALI website at susalihealthcareservices.in and the SUSALI mobile app for Android and iPhone (together, the &ldquo;Service&rdquo;), provided by <b>{COMPANY.legalName}</b> (&ldquo;SUSALI&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;). By creating an account, signing in or using the Service, you agree to these terms and to our <Link className="link" href="/privacy">Privacy policy</Link>. If you do not agree, do not use the Service.</p>
 
       <H2>1. What SUSALI does</H2>
       <p>SUSALI coordinates hospital referrals for employees of companies registered with SUSALI and their families. It lets you raise a referral, upload your referral letter, follow its verification and forwarding to a partner hospital, and keep your prescriptions, reports and bills in one place. Staff, Cluster Managers and partner hospitals use the Service to verify and process referrals.</p>
 
-      <H2>2. Not medical advice, not for emergencies</H2>
+      <H2>2. Our role: a bridge between patients and hospitals</H2>
       <ul className="list-disc space-y-1 pl-6">
-        <li>SUSALI is a coordination service. We are not a hospital or a doctor and we do not provide medical advice, diagnosis or treatment.</li>
-        <li>All medical decisions, treatment and care are the responsibility of the treating hospital and its doctors.</li>
+        <li>SUSALI is only a bridge between the patient and the hospital. We coordinate referrals and share information between them.</li>
+        <li>We are not a hospital, clinic or doctor. Hospitals and their doctors, nurses and staff are independent of SUSALI. They are not our employees or agents, and we are not part of any hospital.</li>
+        <li>We do not provide medical advice, diagnosis, treatment, surgery, medicines or nursing care.</li>
+        <li>All treatment, medical decisions and their results are the sole responsibility of the treating hospital and its doctors. To the extent the law allows, SUSALI is not responsible for the quality, delay, refusal, cost or outcome of any treatment, or for any medical negligence by a hospital or doctor.</li>
+        <li>Forwarding a referral to a hospital is not a guarantee of admission, treatment or results. The choice to accept treatment is between the patient and the hospital.</li>
+        <li>Questions or complaints about treatment should be raised with the hospital. We may help you contact them, but this does not make us responsible for the treatment.</li>
         <li><b>Do not use SUSALI in an emergency.</b> Call 108 or 112, or go to the nearest hospital straight away.</li>
       </ul>
 
