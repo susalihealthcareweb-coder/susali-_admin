@@ -128,10 +128,30 @@ check("daily summary runs with the secret", (await call(null, "/api/cron/daily-s
 // ---------- Self-registration in the app, approval, deletion, erasure ----------
 const regMobile = newMobile();
 check("registration OTP sent to a new number", (await call(null, "/api/auth/register/otp", { method: "POST", data: { mobile: regMobile } })).status === 200);
-r = await call(null, "/api/mobile/auth/register", { method: "POST", data: { companyId: cmCo.id, employeeCode: `QR${rnd().slice(0, 6)}`, fullName: "QA App Registrant", gender: "Male", dateOfBirth: "1990-03-15", mobile: regMobile, otp: OTP, consent: true } });
+r = await call(null, "/api/mobile/auth/register", { method: "POST", data: { companyId: cmCo.id, employeeCode: `QR${rnd().slice(0, 6)}`, fullName: "QA App Registrant", gender: "Male", dateOfBirth: "1990-03-15", department: "Production", designation: "Operator", address: "12 Test Street, Hyderabad", emergencyName: "QA Contact", emergencyMobile: "9876500009", mobile: regMobile, otp: OTP, consent: true } });
 check("employee registers in the app and gets signed in", r.token && r.me?.approvalStatus === "PENDING", r);
 const rt = r.token;
 const regId = r.me?.id;
+{
+  // Read the send log directly (TEST database only); alerts are queued after the response.
+  if (!/\/susali_test(\?|$)/.test(process.env.DATABASE_URL || "")) throw new Error("Not the test database");
+  const { PrismaClient } = await import("@prisma/client");
+  const db = new PrismaClient();
+  const staff = await db.user.findMany({ where: { isActive: true, muteWhatsapp: false, role: { in: ["SUPPORT", "SUDO_ADMIN"] } }, select: { id: true, role: true } });
+  let sent = [];
+  for (let i = 0; i < 20; i++) {
+    const all = await db.notification.findMany({ where: { event: "EMPLOYEE_REGISTERED", createdAt: { gte: new Date(Date.now() - 5 * 60 * 1000) } } });
+    sent = all.filter((n) => n.employeeId === regId || String(n.payload?.link || "").endsWith(`/employees/${regId}`));
+    if (sent.length && sent.every((n) => n.status === "SENT")) break;
+    await new Promise((ok) => setTimeout(ok, 500));
+  }
+  for (const role of ["SUPPORT", "SUDO_ADMIN"]) for (const ch of ["WHATSAPP", "IN_APP"]) {
+    const ids = staff.filter((u) => u.role === role).map((u) => u.id);
+    check(`registration alerts ${role} on ${ch}`, ids.length && ids.every((id) => sent.filter((n) => n.userId === id && n.channel === ch && n.status === "SENT").length === 1), sent);
+  }
+  for (const ch of ["WHATSAPP", "SMS"]) check(`new employee gets one ${ch} confirmation`, sent.filter((n) => n.employeeId === regId && n.recipient === regMobile && n.channel === ch && n.status === "SENT").length === 1, sent);
+  await db.$disconnect();
+}
 check("a pending employee cannot raise a referral", (await call(rt, "/api/referrals", { method: "POST", data: {} })).status === 403);
 check("Cluster Manager approves the registration", (await call(cm, `/api/employees/${regId}/approval`, { method: "POST", data: { decision: "APPROVE" } })).status === 200);
 check("approved employee now shows as approved", (await call(rt, "/api/me")).me?.approvalStatus === "APPROVED");

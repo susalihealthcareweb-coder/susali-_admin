@@ -204,8 +204,11 @@ const comp = (await newbie.req("/api/public/companies?q=Deccan")).data.rows[0];
 check("company search works", comp, (c) => Boolean(c?.id));
 check("registration OTP refused for existing number", await newbie.req("/api/auth/register/otp", { method: "POST", json: { mobile: "9010561998" } }), is(409));
 check("registration OTP sent", await newbie.req("/api/auth/register/otp", { method: "POST", json: { mobile: mob } }), is(200));
-const reg = { companyId: comp.id, employeeCode: "SELF-" + mob.slice(-4), fullName: "Ravi Teja", gender: "Male", dateOfBirth: "1992-05-20", mobile: mob, otp: OTP, consent: true };
+const reg = { companyId: comp.id, employeeCode: "SELF-" + mob.slice(-4), fullName: "Ravi Teja", gender: "Male", dateOfBirth: "1992-05-20", department: "Production", designation: "Operator", address: "12 Test Street, Hyderabad", emergencyName: "QA Contact", emergencyMobile: "9876500009", mobile: mob, otp: OTP, consent: true };
 check("registration needs consent", await newbie.req("/api/auth/register", { method: "POST", json: { ...reg, consent: false } }), is(400));
+for (const k of ["department", "designation", "address", "emergencyName", "emergencyMobile"]) {
+  for (const blank of [null, "", "   ", undefined]) check(`registration needs ${k} (${JSON.stringify(blank)})`, await newbie.req("/api/auth/register", { method: "POST", json: { ...reg, [k]: blank } }), is(400));
+}
 r = await newbie.req("/api/auth/register", { method: "POST", json: reg });
 check("self-registration succeeds and signs in", r, (x) => x.status === 200 && x.data.redirect === "/patient");
 check("pending employee cannot raise referral", await newbie.req("/api/referrals", { method: "POST", json: {} }), is(403));

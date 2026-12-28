@@ -1,12 +1,13 @@
 import { after } from "next/server";
 import { prisma } from "./prisma";
 import { sendWhatsApp, whatsappEnabled } from "./whatsapp";
+import { msg91SendSms, smsReady } from "./msg91";
 import { sendEmail, emailHtml } from "./mailer";
 import { getTemplateOverrides } from "./settings";
 import { STATUS, homeFor } from "./constants";
 import { fmtDateTime, patientOf } from "./format";
 
-const W = "WHATSAPP", E = "EMAIL", A = "IN_APP";
+const W = "WHATSAPP", E = "EMAIL", A = "IN_APP", S = "SMS";
 
 // Who gets which channel, per event (section 7 of the spec).
 // Messages carry only referral number, status, hospital and a login link,
@@ -131,10 +132,13 @@ export const EVENTS = {
 Object.assign(EVENTS, {
   EMPLOYEE_REGISTERED: {
     label: "Employee self-registered",
-    to: { cm: [W, A], patient: [W] },
+    to: { cm: [W, A], support: [W, A], sudo: [W, A], patient: [W, S] },
     template: "susali_registration_received",
+    // DLT text: "Dear {#var#}, you have registered on SUSALI successfully…" (name only).
+    smsTemplate: () => process.env.MSG91_SMS_REGISTERED_TEMPLATE_ID,
+    smsVars: (c) => [c.name],
     title: (c) => `New registration: ${c.name}`,
-    body: (c) => `${c.name} (Emp ID ${c.empCode}) registered on SUSALI for ${c.company} and is waiting for your approval.`,
+    body: (c) => `${c.name} (Emp ID ${c.empCode}) registered on SUSALI for ${c.company} and is waiting for Cluster Manager approval.`,
     patientBody: (c) => `Hi ${c.name}, we received your SUSALI registration for ${c.company}. Your Cluster Manager will approve it shortly.`,
     vars: (c) => [c.name, c.empCode, c.company, c.link],
   },
@@ -242,6 +246,7 @@ export async function notifyNow(event, { referral, employee, extra } = {}) {
       for (const ch of channels) {
         if (ch === W && !whatsappEnabled()) continue;
         if (ch === E && !emp.email) continue;
+        if (ch === S && !smsReady(def.smsTemplate?.())) continue;
         add({
           channel: ch,
           employeeId: emp.id,
@@ -250,6 +255,7 @@ export async function notifyNow(event, { referral, employee, extra } = {}) {
           body,
           ...(def.patientTemplate ? { templateName: overrides.patientWhatsappTemplate || def.patientTemplate } : {}),
           payload: { vars: (def.patientVars || def.vars)({ ...c, link }), link },
+          ...(ch === S ? { templateName: def.smsTemplate() || null, payload: { vars: def.smsVars(c) } } : {}),
           status: ch === A ? "SENT" : "QUEUED",
         });
       }
@@ -318,7 +324,8 @@ export function kickQueue() {
 const RETRY_MINUTES = [1, 5, 15];
 
 export async function sendOne(n) {
-  if (n.channel === "WHATSAPP" || n.channel === "SMS") {
+  if (n.channel === "SMS") return msg91SendSms({ to: n.recipient, templateId: n.templateName, variables: n.payload?.vars || [] });
+  if (n.channel === "WHATSAPP") {
     return sendWhatsApp({ to: n.recipient, templateName: n.templateName, variables: n.payload?.vars || [] });
   }
   if (n.channel === "EMAIL") {

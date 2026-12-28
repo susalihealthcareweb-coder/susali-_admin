@@ -7,7 +7,16 @@ import { checkEmployeeUnique } from "./employees";
 import { notify } from "./notify";
 import { audit } from "./audit";
 
+const filled = (schema, message) => schema.refine((x) => x !== null, message);
+
+// Contact details are mandatory when people register themselves. Email, blood
+// group and Aadhaar stay optional (the Privacy policy says Aadhaar is optional).
 export const registerSchema = employeeSchema.extend({
+  department: filled(v.optStr, "Enter your department."),
+  designation: filled(v.optStr, "Enter your designation."),
+  address: filled(v.optStr, "Enter your address."),
+  emergencyName: filled(v.optStr, "Enter an emergency contact name."),
+  emergencyMobile: filled(v.optMobile, "Enter an emergency contact mobile number."),
   companyId: v.objectId,
   otp: z.string().trim(),
   consent: z.literal(true, { message: "Please accept the data-use consent" }),

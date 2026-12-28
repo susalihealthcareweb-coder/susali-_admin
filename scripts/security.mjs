@@ -115,7 +115,7 @@ const cmCompanies = (await call(cm, "/api/companies")).rows || (await call(cm, "
 const regCo = cmCompanies.find((c) => c.isActive !== false) || companies[0];
 const bMobile = newMobile();
 await call(null, "/api/auth/register/otp", { method: "POST", data: { mobile: bMobile } });
-const reg = await call(null, "/api/mobile/auth/register", { method: "POST", data: { companyId: regCo?.id, employeeCode: `SB${rnd().slice(0, 6)}`, fullName: "Second Patient", gender: "Female", dateOfBirth: "1992-06-01", mobile: bMobile, otp: OTP, consent: true } });
+const reg = await call(null, "/api/mobile/auth/register", { method: "POST", data: { companyId: regCo?.id, employeeCode: `SB${rnd().slice(0, 6)}`, fullName: "Second Patient", gender: "Female", dateOfBirth: "1992-06-01", department: "Production", designation: "Operator", address: "12 Test Street, Hyderabad", emergencyName: "QA Contact", emergencyMobile: "9876500009", mobile: bMobile, otp: OTP, consent: true } });
 const pb = reg.token;
 check("a second test patient registers", !!pb, reg);
 if (reg.me?.id) {

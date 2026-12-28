@@ -35,8 +35,13 @@ export default function RegisterWizard() {
     }
     if (step === 2) {
       if (v.email && !/^\S+@\S+\.\S+$/.test(v.email)) return "Enter a valid email or leave it blank.";
+      if (!v.department.trim()) return "Enter your department.";
+      if (!v.designation.trim()) return "Enter your designation.";
       if (v.aadhaarLast4 && !/^\d{4}$/.test(v.aadhaarLast4)) return "Aadhaar last 4 must be 4 digits.";
-      if (v.emergencyMobile && !/^[6-9]\d{9}$/.test(v.emergencyMobile)) return "Emergency mobile must be 10 digits.";
+      if (!v.address.trim()) return "Enter your address.";
+      if (!v.emergencyName.trim()) return "Enter an emergency contact name.";
+      if (!v.emergencyMobile) return "Enter an emergency contact mobile number.";
+      if (!/^[6-9]\d{9}$/.test(v.emergencyMobile)) return "Enter a valid 10-digit emergency contact mobile number.";
     }
     return "";
   };
@@ -173,7 +178,7 @@ function ContactStep({ v, set }) {
       <div className="sm:col-span-2"><label className="label" htmlFor="remail">Email (optional)</label><input id="remail" className="input" type="email" autoComplete="email" value={v.email} onChange={set("email")} /></div>
       <div><label className="label" htmlFor="rdept">Department</label><input id="rdept" className="input" value={v.department} onChange={set("department")} /></div>
       <div><label className="label" htmlFor="rdesig">Designation</label><input id="rdesig" className="input" value={v.designation} onChange={set("designation")} /></div>
-      <div><label className="label" htmlFor="raadhaar">Aadhaar last 4 digits</label><input id="raadhaar" className="input" inputMode="numeric" maxLength={4} value={v.aadhaarLast4} onChange={(e) => set("aadhaarLast4")({ target: { value: e.target.value.replace(/\D/g, "") } })} /></div>
+      <div><label className="label" htmlFor="raadhaar">Aadhaar last 4 digits (optional)</label><input id="raadhaar" className="input" inputMode="numeric" maxLength={4} value={v.aadhaarLast4} onChange={(e) => set("aadhaarLast4")({ target: { value: e.target.value.replace(/\D/g, "") } })} /></div>
       <div className="sm:col-span-2"><label className="label" htmlFor="raddress">Address</label><textarea id="raddress" className="input" rows={2} value={v.address} onChange={set("address")} /></div>
       <div><label className="label" htmlFor="rename">Emergency contact name</label><input id="rename" className="input" value={v.emergencyName} onChange={set("emergencyName")} /></div>
       <div><label className="label" htmlFor="remobile">Emergency contact mobile</label><input id="remobile" className="input" inputMode="numeric" maxLength={10} value={v.emergencyMobile} onChange={(e) => set("emergencyMobile")({ target: { value: e.target.value.replace(/\D/g, "") } })} /></div>

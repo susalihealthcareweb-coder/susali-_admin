@@ -11,22 +11,22 @@ export const metadata = { title: "Message health" };
 
 const TONE = { QUEUED: "blue", SENT: "green", DELIVERED: "green", FAILED: "red" };
 
-// WhatsApp and email send log with manual retry for failures.
+// WhatsApp, SMS and email send log with manual retry for failures.
 export default async function Messages({ params, searchParams }) {
   const { base } = await staffPage(params, ["SUPER_ADMIN"]);
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
   const status = ["QUEUED", "SENT", "FAILED"].includes(sp.status) ? sp.status : null;
-  const where = { channel: { in: ["WHATSAPP", "EMAIL"] }, ...(status ? { status } : {}) };
+  const where = { channel: { in: ["WHATSAPP", "EMAIL", "SMS"] }, ...(status ? { status } : {}) };
   const [rows, total, counts] = await Promise.all([
     prisma.notification.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * 50, take: 50 }),
     prisma.notification.count({ where }),
-    prisma.notification.groupBy({ by: ["status"], where: { channel: { in: ["WHATSAPP", "EMAIL"] } }, _count: { _all: true } }),
+    prisma.notification.groupBy({ by: ["status"], where: { channel: { in: ["WHATSAPP", "EMAIL", "SMS"] } }, _count: { _all: true } }),
   ]);
   const c = Object.fromEntries(counts.map((x) => [x.status, x._count._all]));
   return (
     <>
-      <PageHeader title="Message health" subtitle="WhatsApp (Meta or MSG91) and email (SMTP) deliveries. Failed sends retry at 1, 5 and 15 minutes." />
+      <PageHeader title="Message health" subtitle="WhatsApp (Meta or MSG91), SMS (MSG91) and email (SMTP) deliveries. Failed sends retry at 1, 5 and 15 minutes." />
       {(!msg91Configured() || !smtpConfigured() || !whatsappProvider()) && (
         <div className="mb-4 rounded-lg bg-amber-50 px-4 py-2.5 text-sm text-amber-800">
           {!msg91Configured() && "MSG91 is not configured, so OTP SMS is simulated in development. "}{!whatsappProvider() && "WhatsApp is not configured (Meta or MSG91), so WhatsApp alerts are not sent. "}

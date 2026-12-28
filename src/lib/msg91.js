@@ -37,6 +37,33 @@ export async function msg91VerifyOtp(mobile, otp) {
   return json.type === "success";
 }
 
+// SMS alerts need a DLT-approved MSG91 template; its id is in the environment.
+// Without a key, development simulates the send, as with OTPs.
+export const smsReady = (templateId) => Boolean(KEY() ? templateId : isDev());
+
+// Sends one approved SMS template through an MSG91 flow; variables fill ##var1##,
+// ##var2##… in order. DLT allows at most 30 characters per variable.
+export async function msg91SendSms({ to, templateId, variables = [] }) {
+  if (!KEY()) {
+    if (isDev()) {
+      console.log(`[dev] SMS to ${to}:`, variables.join(" | "));
+      return "simulated";
+    }
+    throw new Error("MSG91 is not configured");
+  }
+  if (!templateId) throw new Error("SMS template id is not set");
+  const recipient = { mobiles: intl(to) };
+  variables.forEach((v, i) => { recipient[`var${i + 1}`] = String(v ?? "").slice(0, 30); });
+  const res = await fetch("https://control.msg91.com/api/v5/flow", {
+    method: "POST",
+    headers: { authkey: KEY(), "content-type": "application/json" },
+    body: JSON.stringify({ template_id: templateId, short_url: "0", recipients: [recipient] }),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || json.type === "error") throw new Error(json.message || `SMS send failed (${res.status})`);
+  return json.request_id || json.message || "sent";
+}
+
 // Sends one approved WhatsApp template. Returns a provider reference.
 export async function msg91SendWhatsApp({ to, templateName, variables = [] }) {
   if (!KEY()) {
