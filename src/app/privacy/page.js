@@ -32,7 +32,7 @@ export default function Privacy() {
         <li><b>You</b>: your own profile, family members, referrals and documents.</li>
         <li><b>The SUSALI verification team and administrators</b>: to verify and manage referrals.</li>
         <li><b>The hospital</b> a referral is forwarded to: only that referral, from the moment it is forwarded.</li>
-        <li><b>Your Cluster Manager</b>: your employee profile and the status of your referrals, but not your medical documents or diagnosis.</li>
+        <li><b>Your Cluster Manager</b>: your name, employee ID and company, your mobile number while your registration is being approved, and the status of your referrals, but not your medical documents or diagnosis.</li>
         <li><b>Service providers</b> who process data on our behalf, only to provide their service to us: cloud hosting (Vercel), database (MongoDB Atlas), file storage (Cloudflare R2), WhatsApp messaging (Meta Platforms), SMS and one-time codes (MSG91), and email delivery. Some of these providers may store or process data outside India, with safeguards required by law.</li>
         <li><b>Authorities</b>, only when the law requires us to share information.</li>
       </ul>
