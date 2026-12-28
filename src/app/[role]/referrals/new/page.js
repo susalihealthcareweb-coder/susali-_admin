@@ -6,7 +6,8 @@ import { PageHeader, Empty, Badge } from "@/components/ui";
 import SearchBar from "@/components/SearchBar";
 import ReferralForm from "@/components/ReferralForm";
 import Icon from "@/components/Icon";
-import { ageFrom } from "@/lib/format";
+import FamilyManager from "@/components/FamilyManager";
+import { employeeSearch } from "@/lib/employee-view";
 
 export const metadata = { title: "New referral" };
 
@@ -35,16 +36,16 @@ export default async function NewReferral({ params, searchParams }) {
           <span className="grid h-12 w-12 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-800 font-semibold text-gold-100 ring-2 ring-gold-200">{emp.fullName.split(" ").map((x) => x[0]).slice(0, 2).join("")}</span>
           <div className="min-w-0 flex-1">
             <div className="font-semibold">{emp.fullName}</div>
-            <div className="text-sm text-slate-500">Emp ID {emp.employeeCode} · {ageFrom(emp.dateOfBirth)} yrs · {emp.gender}{emp.bloodGroup ? ` · ${emp.bloodGroup}` : ""} · {emp.mobile}</div>
+            <div className="text-sm text-slate-500">Emp ID {emp.employeeCode} · {cname[emp.companyId]}</div>
           </div>
-          <Link href={`${base}/employees/${emp.id}`} className="btn-ghost btn-sm">Full profile</Link>
         </div>
         {blocked ? (
           <Empty title="Cannot raise a referral">{emp.approvalStatus === "PENDING" ? "Approve this employee's registration first." : "This employee is not active."}</Empty>
         ) : (
           <>
             <p className="rounded-lg bg-gold-50 px-3 py-2 text-xs text-gold-800 ring-1 ring-gold-200">Save the draft first, then upload the referral letter and submit. The employee sees this referral in their SUSALI app too.</p>
-            <ReferralForm masters={masters} family={family} holder={{ name: emp.fullName, staff: true }} employeeId={emp.id} basePath={`${base}/referrals`} familyHref={`${base}/employees/${emp.id}#family`} />
+            <ReferralForm masters={masters} family={family} holder={{ name: emp.fullName, staff: true }} employeeId={emp.id} basePath={`${base}/referrals`} familyHref="#family" />
+            <FamilyManager members={family} apiBase={`/api/employees/${emp.id}/family`} staff namesOnly />
           </>
         )}
       </div>
@@ -52,12 +53,11 @@ export default async function NewReferral({ params, searchParams }) {
   }
 
   const q = (sp.q || "").trim();
-  const rx = { contains: q, mode: "insensitive" };
   const employees = await prisma.employee.findMany({
     where: {
       companyId: { in: companyIds },
       isActive: true,
-      ...(q ? { OR: [{ fullName: rx }, { employeeCode: rx }, { mobile: { contains: q.replace(/\D/g, "") || q } }] } : {}),
+      ...employeeSearch(me, q),
     },
     orderBy: q ? { fullName: "asc" } : { updatedAt: "desc" },
     take: 30,
@@ -68,13 +68,13 @@ export default async function NewReferral({ params, searchParams }) {
   return (
     <>
       <PageHeader title="New referral" subtitle="Step 1 of 2 · Choose the employee whose card the referral is on." />
-      <div className="mb-4"><SearchBar placeholder="Name, employee ID or mobile" /></div>
+      <div className="mb-4"><SearchBar placeholder="Name or employee ID" /></div>
       {employees.length ? (
         <div className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {employees.map((e) => {
             const pending = e.approvalStatus === "PENDING";
             return (
-              <Link key={e.id} href={pending ? `${base}/employees/${e.id}` : `${base}/referrals/new?employee=${e.id}`} className="lift card card-pad flex items-center gap-3 hover:border-gold-400">
+              <Link key={e.id} href={pending ? `${base}/registrations` : `${base}/referrals/new?employee=${e.id}`} className="lift card card-pad flex items-center gap-3 hover:border-gold-400">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gold-50 text-sm font-semibold text-gold-700 ring-1 ring-gold-200">{e.fullName.split(" ").map((x) => x[0]).slice(0, 2).join("")}</span>
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{e.fullName}</div>

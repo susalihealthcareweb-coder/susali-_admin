@@ -5,6 +5,7 @@ import { requirePage } from "@/lib/session";
 import { roleFromSlug, ROLES } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 import { pendingRegistrations } from "@/lib/employees";
+import { APPROVER_ROLES } from "@/lib/employee-view";
 
 export default async function StaffLayout({ children, params }) {
   const { role: slug } = await params;
@@ -14,7 +15,7 @@ export default async function StaffLayout({ children, params }) {
   const base = "/" + ROLES[role].slug;
   const [unread, pending] = await Promise.all([
     prisma.notification.count({ where: { userId: me.id, channel: "IN_APP", isRead: false } }),
-    ["SUPER_ADMIN", "SUDO_ADMIN", "CLUSTER_MANAGER"].includes(role) ? pendingRegistrations(me) : 0,
+    APPROVER_ROLES.includes(role) ? pendingRegistrations(me) : 0,
   ]);
   let roleLabel = ROLES[role].label;
   if (role === "HOSPITAL_USER" && me.hospitalId) {

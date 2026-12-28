@@ -88,21 +88,43 @@ const form = new FormData();
 form.append("file", new Blob([csv], { type: "text/csv" }), "employees.csv");
 r = await call(cm, `/api/companies/${cmCo.id}/employees/bulk`, { method: "POST", form });
 check("bulk upload saves the good row and rejects the bad one", r.saved === 1 && r.rejected === 1 && r.errors?.length === 1, r);
-const found = (await call(cm, `/api/employees?q=${goodMobile}`)).rows?.[0];
+const found = (await call(cm, `/api/employees?q=${code}`)).rows?.[0];
 check("the uploaded employee can be found", found?.fullName === "QA Bulk Person", found);
 check("Support cannot bulk upload", (await call(sp, `/api/companies/${cmCo.id}/employees/bulk`, { method: "POST", form })).status === 403);
 
 // ---------- Employee and family edits by staff ----------
-r = await call(cm, `/api/employees/${found.id}`, { method: "PATCH", data: { designation: "Senior Clerk" } });
-check("Cluster Manager edits the employee", r.status === 200, r);
+r = await call(su, `/api/employees/${found.id}`, { method: "PATCH", data: { designation: "Senior Clerk" } });
+check("Super Admin edits the employee", r.status === 200 && r.employee?.designation === "Senior Clerk", r);
+for (const [who, t] of [["Cluster Manager", cm], ["Sudo Admin", sudo]]) check(`${who} cannot edit a saved employee`, (await call(t, `/api/employees/${found.id}`, { method: "PATCH", data: { designation: "X" } })).status === 403);
 check("Support cannot edit employees", (await call(sp, `/api/employees/${found.id}`, { method: "PATCH", data: { designation: "X" } })).status === 403);
 r = await call(cm, `/api/employees/${found.id}/family`, { method: "POST", data: { fullName: "QA Child", relation: "Son", gender: "Male", dateOfBirth: "2015-01-01" } });
 check("Cluster Manager adds a family member", r.status === 201, r);
 const fid = r.member?.id;
-check("Cluster Manager edits the family member", (await call(cm, `/api/employees/${found.id}/family/${fid}`, { method: "PATCH", data: { fullName: "QA Child Renamed" } })).member?.fullName === "QA Child Renamed");
+check("Cluster Manager cannot edit a family member", (await call(cm, `/api/employees/${found.id}/family/${fid}`, { method: "PATCH", data: { fullName: "X Y" } })).status === 403);
+check("Super Admin edits the family member", (await call(su, `/api/employees/${found.id}/family/${fid}`, { method: "PATCH", data: { fullName: "QA Child Renamed" } })).member?.fullName === "QA Child Renamed");
 check("Sudo Admin cannot remove family members", (await call(sudo, `/api/employees/${found.id}/family/${fid}`, { method: "DELETE" })).status === 403);
-check("Cluster Manager removes the family member", (await call(cm, `/api/employees/${found.id}/family/${fid}`, { method: "DELETE" })).status === 200);
+check("Super Admin removes the family member", (await call(su, `/api/employees/${found.id}/family/${fid}`, { method: "DELETE" })).status === 200);
 check("removed member no longer listed", !((await call(cm, `/api/employees/${found.id}/family`)).rows || []).some((m) => m.id === fid));
+
+// ---------- Employee details are for the Super Admin only ----------
+{
+  const PRIVATE = ["gender", "dateOfBirth", "email", "department", "designation", "bloodGroup", "address", "aadhaarLast4", "emergencyName", "emergencyMobile", "lastLoginAt"];
+  const leaks = (x, keys = PRIVATE) => keys.filter((k) => k in (x || {}));
+  const full = await call(su, `/api/employees/${found.id}`);
+  check("Super Admin still sees the full record", full.employee?.mobile === goodMobile && full.employee?.address === "Hyderabad" && full.employee?.dateOfBirth, full);
+  for (const [who, t] of [["Sudo Admin", sudo], ["Support", sp], ["Cluster Manager", cm]]) {
+    const one = await call(t, `/api/employees/${found.id}`);
+    check(`${who} gets only the name, ID and company of an employee`, one.employee?.fullName === "QA Bulk Person" && one.employee?.company?.name && !leaks(one.employee, [...PRIVATE, "mobile"]).length, one);
+    const lists = [(await call(t, "/api/employees")).rows, (await call(t, `/api/companies/${cmCo.id}/employees`)).rows, (await call(t, "/api/registrations?status=APPROVED")).rows];
+    check(`${who} sees no personal details in any employee list`, lists.every(Array.isArray) && lists[0].length && lists.flat().every((e) => !leaks(e).length && (e.approvalStatus === "PENDING" || !("mobile" in e))), lists.flat().slice(0, 2));
+    check(`${who} cannot look an employee up by mobile`, (await call(t, `/api/employees?q=${goodMobile}`)).rows?.length === 0);
+    const refs = (await call(t, "/api/referrals")).rows || [];
+    const ref = refs[0] && (await call(t, `/api/referrals/${refs[0].id}`)).referral;
+    check(`${who} still gets the name and number inside a referral, nothing more`, ref?.employee?.fullName && ref.employee.mobile && !leaks(ref.employee).length && !leaks(ref.familyMember).length, ref?.employee);
+  }
+  const log = (await call(sudo, "/api/admin/audit-logs?entity=Employee")).rows || [];
+  check("Sudo Admin's audit log hides employee details", log.length && log.every((x) => x.before === null && x.after === null), log[0]);
+}
 
 // ---------- Patient profile and alerts ----------
 const pt = (await patientLogin("9010561998")).token;
@@ -127,8 +149,9 @@ check("daily summary runs with the secret", (await call(null, "/api/cron/daily-s
 
 // ---------- Self-registration in the app, approval, deletion, erasure ----------
 const regMobile = newMobile();
+const regCode = `QR${rnd().slice(0, 6)}`;
 check("registration OTP sent to a new number", (await call(null, "/api/auth/register/otp", { method: "POST", data: { mobile: regMobile } })).status === 200);
-r = await call(null, "/api/mobile/auth/register", { method: "POST", data: { companyId: cmCo.id, employeeCode: `QR${rnd().slice(0, 6)}`, fullName: "QA App Registrant", gender: "Male", dateOfBirth: "1990-03-15", department: "Production", designation: "Operator", address: "12 Test Street, Hyderabad", emergencyName: "QA Contact", emergencyMobile: "9876500009", mobile: regMobile, otp: OTP, consent: true } });
+r = await call(null, "/api/mobile/auth/register", { method: "POST", data: { companyId: cmCo.id, employeeCode: regCode, fullName: "QA App Registrant", gender: "Male", dateOfBirth: "1990-03-15", department: "Production", designation: "Operator", address: "12 Test Street, Hyderabad", emergencyName: "QA Contact", emergencyMobile: "9876500009", mobile: regMobile, otp: OTP, consent: true } });
 check("employee registers in the app and gets signed in", r.token && r.me?.approvalStatus === "PENDING", r);
 const rt = r.token;
 const regId = r.me?.id;
@@ -141,7 +164,7 @@ const regId = r.me?.id;
   let sent = [];
   for (let i = 0; i < 20; i++) {
     const all = await db.notification.findMany({ where: { event: "EMPLOYEE_REGISTERED", createdAt: { gte: new Date(Date.now() - 5 * 60 * 1000) } } });
-    sent = all.filter((n) => n.employeeId === regId || String(n.payload?.link || "").endsWith(`/employees/${regId}`));
+    sent = all.filter((n) => n.employeeId === regId || (n.body || "").includes(regCode));
     if (sent.length && sent.every((n) => n.status === "SENT")) break;
     await new Promise((ok) => setTimeout(ok, 500));
   }
@@ -153,6 +176,12 @@ const regId = r.me?.id;
   await db.$disconnect();
 }
 check("a pending employee cannot raise a referral", (await call(rt, "/api/referrals", { method: "POST", data: {} })).status === 403);
+for (const [who, t] of [["Sudo Admin", sudo], ["Support", sp], ["Cluster Manager", cm]]) {
+  const row = ((await call(t, "/api/registrations")).rows || []).find((e) => e.id === regId);
+  check(`${who} sees the waiting person's name, ID, company and mobile only`, row?.fullName === "QA App Registrant" && row.employeeCode === regCode && row.companyName && row.mobile === regMobile && !["gender", "dateOfBirth", "address", "department", "emergencyName"].some((k) => k in row), row);
+}
+r = await call(sp, `/api/employees/${regId}/approval`, { method: "POST", data: { decision: "REJECT" } });
+check("rejecting needs a reason", r.status === 400, r);
 check("Cluster Manager approves the registration", (await call(cm, `/api/employees/${regId}/approval`, { method: "POST", data: { decision: "APPROVE" } })).status === 200);
 check("approved employee now shows as approved", (await call(rt, "/api/me")).me?.approvalStatus === "APPROVED");
 r = await call(rt, "/api/me/delete-request", { method: "POST", data: { reason: "QA test" } });

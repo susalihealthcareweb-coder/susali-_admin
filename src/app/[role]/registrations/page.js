@@ -2,24 +2,28 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { staffPage } from "@/lib/page";
 import { companyScope } from "@/lib/scope";
+import { APPROVER_ROLES, employeeView, seesProfiles } from "@/lib/employee-view";
 import { PageHeader, Empty, Badge, Tabs } from "@/components/ui";
 import RegistrationActions from "@/components/RegistrationActions";
 import { fmtDate, fmtDateTime, ageFrom } from "@/lib/format";
 
 export const metadata = { title: "Approvals" };
 
-// Self-registered employees waiting for a Cluster Manager or admin.
+// Self-registered employees waiting for approval. Everyone but the Super Admin sees
+// only name, employee ID, company and (while waiting) the mobile.
 export default async function Registrations({ params, searchParams }) {
-  const { me, base } = await staffPage(params, ["SUPER_ADMIN", "SUDO_ADMIN", "CLUSTER_MANAGER"]);
+  const { me, base } = await staffPage(params, APPROVER_ROLES);
   const sp = await searchParams;
   const tab = ["APPROVED", "REJECTED"].includes(sp.tab) ? sp.tab : "PENDING";
   const companies = await prisma.company.findMany({ where: companyScope(me), select: { id: true, name: true, code: true } });
   const cmap = Object.fromEntries(companies.map((c) => [c.id, c]));
   const where = { companyId: { in: companies.map((c) => c.id) }, selfRegistered: true };
-  const [rows, counts] = await Promise.all([
+  const [found, counts] = await Promise.all([
     prisma.employee.findMany({ where: { ...where, approvalStatus: tab }, orderBy: { createdAt: tab === "PENDING" ? "asc" : "desc" }, take: 100 }),
     prisma.employee.groupBy({ by: ["approvalStatus"], where, _count: { _all: true } }),
   ]);
+  const rows = found.map((e) => employeeView(me, e));
+  const full = seesProfiles(me);
   const count = (s) => counts.find((c) => c.approvalStatus === s)?._count._all || 0;
   return (
     <>
@@ -34,8 +38,9 @@ export default async function Registrations({ params, searchParams }) {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{e.fullName}</span>{tab === "PENDING" && <Badge tone="amber">Waiting</Badge>}</div>
                   <div className="text-sm text-slate-600">{e.employeeCode} · <Link className="link" href={`${base}/companies/${e.companyId}`}>{cmap[e.companyId]?.name}</Link></div>
-                  <div className="mt-1 text-xs text-slate-500">{e.gender} · {ageFrom(e.dateOfBirth)} yrs (born {fmtDate(e.dateOfBirth)}) · {e.mobile}{e.email ? ` · ${e.email}` : ""}</div>
-                  {(e.department || e.designation) && <div className="text-xs text-slate-500">{[e.department, e.designation].filter(Boolean).join(" · ")}</div>}
+                  {!full && e.mobile && <div className="mt-1 text-xs text-slate-500">Mobile {e.mobile}</div>}
+                  {full && <div className="mt-1 text-xs text-slate-500">{e.gender} · {ageFrom(e.dateOfBirth)} yrs (born {fmtDate(e.dateOfBirth)}) · {e.mobile}{e.email ? ` · ${e.email}` : ""}</div>}
+                  {full && (e.department || e.designation) && <div className="text-xs text-slate-500">{[e.department, e.designation].filter(Boolean).join(" · ")}</div>}
                   <div className="mt-1 text-xs text-slate-400">Registered {fmtDateTime(e.createdAt)}{e.approvedAt ? ` · reviewed ${fmtDateTime(e.approvedAt)}` : ""}</div>
                   {e.approvalNote && <div className="mt-1 text-xs text-red-700">Reason: {e.approvalNote}</div>}
                 </div>

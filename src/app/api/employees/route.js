@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { route, ok, pageParams } from "@/lib/api";
 import { requireApi } from "@/lib/session";
 import { companyScope } from "@/lib/scope";
+import { employeeSearch, employeeView } from "@/lib/employee-view";
 
 // Employee search across the companies this person may see.
 export const GET = route(async (req) => {
@@ -11,7 +12,6 @@ export const GET = route(async (req) => {
   const q = (url.searchParams.get("q") || "").trim();
   const companies = await prisma.company.findMany({ where: companyScope(me), select: { id: true, name: true } });
   const cname = Object.fromEntries(companies.map((c) => [c.id, c.name]));
-  const rx = { contains: q, mode: "insensitive" };
   const companyId = url.searchParams.get("companyId");
   const status = url.searchParams.get("status"); // ACTIVE | INACTIVE | PENDING
   const ids = companies.map((c) => c.id).filter((id) => !companyId || id === companyId);
@@ -23,7 +23,7 @@ export const GET = route(async (req) => {
       status === "PENDING" ? { approvalStatus: "PENDING" } : {},
       // Employees added by a Cluster Manager have no approvalStatus at all.
       status === "ACTIVE" ? { OR: [{ approvalStatus: { isSet: false } }, { approvalStatus: null }, { approvalStatus: { in: ["APPROVED", "REJECTED"] } }] } : {},
-      q ? { OR: [{ fullName: rx }, { employeeCode: rx }, { mobile: { contains: q.replace(/\D/g, "") || q } }] } : {},
+      employeeSearch(me, q),
     ],
   };
 
@@ -32,7 +32,7 @@ export const GET = route(async (req) => {
     prisma.employee.count({ where }),
   ]);
   return ok({
-    rows: rows.map(({ _count, ...e }) => ({ ...e, companyName: cname[e.companyId], familyCount: _count.familyMembers })),
+    rows: rows.map(({ _count, ...e }) => ({ ...employeeView(me, e), companyName: cname[e.companyId], familyCount: _count.familyMembers })),
     total,
     page,
     pages: Math.max(1, Math.ceil(total / take)),

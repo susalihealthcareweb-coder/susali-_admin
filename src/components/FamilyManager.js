@@ -10,8 +10,9 @@ import { ageFrom, toInputDate } from "@/lib/format";
 
 const EMPTY = { fullName: "", relation: "Spouse", gender: "Female", dateOfBirth: "", bloodGroup: "", mobile: "" };
 
-// Family members covered by the employee's card.
-export default function FamilyManager({ members, apiBase = "/api/patient/family", staff = false, canRemove = true, canEdit = true }) {
+// Family members covered by the employee's card. namesOnly: staff who may add a
+// person but not see or change the details of those already on it.
+export default function FamilyManager({ members, apiBase = "/api/patient/family", staff = false, namesOnly = false }) {
   const router = useRouter();
   const [edit, setEdit] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -38,7 +39,7 @@ export default function FamilyManager({ members, apiBase = "/api/patient/family"
           <h2 className="font-display text-lg font-bold text-brand-900">{staff ? "Family on this card" : "My family"}</h2>
           <p className="text-xs text-slate-500">{staff ? "Referrals can be raised for any of these people." : "People covered by your card. You can raise referrals for them."}</p>
         </div>
-        {canEdit && <button className="btn-primary btn-sm" onClick={() => setEdit({ v: EMPTY })}><Icon name="plus" size={14} /> Add</button>}
+        <button className="btn-primary btn-sm" onClick={() => setEdit({ v: EMPTY })}><Icon name="plus" size={14} /> Add</button>
       </div>
       <div className="p-4 sm:p-5">
         {members.length ? (
@@ -48,11 +49,11 @@ export default function FamilyManager({ members, apiBase = "/api/patient/family"
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-800 text-sm font-semibold text-gold-100 ring-2 ring-gold-200">{m.fullName.split(" ").map((x) => x[0]).slice(0, 2).join("")}</span>
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{m.fullName}</div>
-                  <div className="text-xs text-slate-500">{m.relation} · {m.gender} · {ageFrom(m.dateOfBirth)} yrs{m.bloodGroup ? ` · ${m.bloodGroup}` : ""}</div>
+                  <div className="text-xs text-slate-500">{m.relation}{namesOnly ? "" : ` · ${m.gender} · ${ageFrom(m.dateOfBirth)} yrs${m.bloodGroup ? ` · ${m.bloodGroup}` : ""}`}</div>
                 </div>
                 <div className="flex shrink-0 gap-1">
-                  {canEdit && <button className="btn-ghost btn-sm" onClick={() => setEdit({ id: m.id, v: { ...EMPTY, ...m, dateOfBirth: toInputDate(m.dateOfBirth), bloodGroup: m.bloodGroup || "", mobile: m.mobile || "" } })} aria-label={`Edit ${m.fullName}`}>Edit</button>}
-                  {canRemove && <button className="btn-ghost btn-sm text-red-700" onClick={() => remove(m)} aria-label={`Remove ${m.fullName}`}><Icon name="x" size={14} /></button>}
+                  {!namesOnly && <button className="btn-ghost btn-sm" onClick={() => setEdit({ id: m.id, v: { ...EMPTY, ...m, dateOfBirth: toInputDate(m.dateOfBirth), bloodGroup: m.bloodGroup || "", mobile: m.mobile || "" } })} aria-label={`Edit ${m.fullName}`}>Edit</button>}
+                  {!namesOnly && <button className="btn-ghost btn-sm text-red-700" onClick={() => remove(m)} aria-label={`Remove ${m.fullName}`}><Icon name="x" size={14} /></button>}
                 </div>
               </li>
             ))}

@@ -15,7 +15,7 @@ async function member(id, fid) {
 }
 
 export const PATCH = route(async (req, { id, fid }) => {
-  const me = await requireApi(["SUPER_ADMIN", "SUDO_ADMIN", "CLUSTER_MANAGER"]);
+  const me = await requireApi(["SUPER_ADMIN"]);
   await scopedEmployee(me, id);
   const before = await member(id, fid);
   const data = await body(req, familySchema.partial());
@@ -24,9 +24,9 @@ export const PATCH = route(async (req, { id, fid }) => {
   return ok({ member: m });
 });
 
-// Removing hides the member (Sudo Admins cannot remove).
+// Removing hides the member.
 export const DELETE = route(async (req, { id, fid }) => {
-  const me = await requireApi(["SUPER_ADMIN", "CLUSTER_MANAGER"]);
+  const me = await requireApi(["SUPER_ADMIN"]);
   await scopedEmployee(me, id);
   await member(id, fid);
   const open = await prisma.referral.count({ where: { familyMemberId: fid, status: { in: [...OPEN_STATUSES, "DRAFT"] } } });

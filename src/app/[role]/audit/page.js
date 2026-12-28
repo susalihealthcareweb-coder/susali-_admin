@@ -3,20 +3,22 @@ import { staffPage, qs } from "@/lib/page";
 import { auditWhere } from "@/lib/audit-query";
 import { PageHeader, Pagination } from "@/components/ui";
 import { fmtDateTime } from "@/lib/format";
+import { auditView } from "@/lib/employee-view";
 
 export const metadata = { title: "Audit log" };
 
 const ACTIONS = ["LOGIN", "LOGIN_FAILED", "CREATE", "UPDATE", "DEACTIVATE", "STATUS_CHANGE", "OVERRIDE", "REOPEN", "REASSIGN", "CHANGE_HOSPITAL", "FILE_UPLOAD", "FILE_VIEW", "FILE_DOWNLOAD", "FILE_DELETE", "BULK_UPLOAD", "REPORT_EXPORT", "SETTINGS_UPDATE", "CONSENT_GIVEN", "AUTO_CLOSE"];
 
 export default async function Audit({ params, searchParams }) {
-  const { base } = await staffPage(params, ["SUPER_ADMIN", "SUDO_ADMIN"]);
+  const { me, base } = await staffPage(params, ["SUPER_ADMIN", "SUDO_ADMIN"]);
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
   const where = auditWhere(sp);
-  const [rows, total] = await Promise.all([
+  const [found, total] = await Promise.all([
     prisma.auditLog.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * 50, take: 50 }),
     prisma.auditLog.count({ where }),
   ]);
+  const rows = found.map((r) => auditView(me, r));
   const actorIds = [...new Set(rows.map((r) => r.actorId).filter((x) => /^[a-f0-9]{24}$/.test(x || "")))];
   const [users, emps] = await Promise.all([
     prisma.user.findMany({ where: { id: { in: actorIds } }, select: { id: true, name: true } }),

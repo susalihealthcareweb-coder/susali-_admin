@@ -5,10 +5,11 @@ import { requireApi } from "@/lib/session";
 import { getScopedCompany, isObjectId } from "@/lib/scope";
 import { audit } from "@/lib/audit";
 import { notify } from "@/lib/notify";
+import { APPROVER_ROLES, employeeView } from "@/lib/employee-view";
 
-// Cluster Manager (or admin) approves or rejects a self-registration.
+// Cluster Manager, Support or an admin approves or rejects a self-registration.
 export const POST = route(async (req, { id }) => {
-  const me = await requireApi(["SUPER_ADMIN", "SUDO_ADMIN", "CLUSTER_MANAGER"]);
+  const me = await requireApi(APPROVER_ROLES);
   if (!isObjectId(id)) throw new ApiError(404, "Employee not found.");
   const emp = await prisma.employee.findUnique({ where: { id } });
   if (!emp) throw new ApiError(404, "Employee not found.");
@@ -32,5 +33,5 @@ export const POST = route(async (req, { id }) => {
   });
   await audit({ actor: me, action: approved ? "REGISTRATION_APPROVED" : "REGISTRATION_REJECTED", entity: "Employee", entityId: id, after: { note }, req });
   await notify(approved ? "EMPLOYEE_APPROVED" : "EMPLOYEE_REJECTED", { employee: { ...updated, company } });
-  return ok({ employee: updated });
+  return ok({ employee: employeeView(me, updated) });
 });

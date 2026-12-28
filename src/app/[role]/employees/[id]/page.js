@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { staffPage } from "@/lib/page";
-import { companyScope } from "@/lib/scope";
+import { APPROVER_ROLES, seesProfiles } from "@/lib/employee-view";
 import { listReferrals } from "@/lib/referral-queries";
 import { PageHeader, Section, Field, Badge, Empty } from "@/components/ui";
 import FamilyManager from "@/components/FamilyManager";
@@ -11,26 +11,23 @@ import { EmployeeDialog, EmployeeStatusToggle } from "@/components/CompanyTools"
 import RegistrationActions from "@/components/RegistrationActions";
 import DeleteButton from "@/components/DeleteButton";
 import EraseButton from "@/components/EraseButton";
-import Icon from "@/components/Icon";
 import { fmtDate, fmtDateTime, ageFrom } from "@/lib/format";
 
 export const metadata = { title: "Employee" };
 
-// Everything about one employee: profile, family on the card and referrals.
+// Everything about one employee: profile, family on the card and referrals. Super Admin only.
 export default async function EmployeePage({ params }) {
-  const { me, base, role } = await staffPage(params, ["SUPER_ADMIN", "SUDO_ADMIN", "SUPPORT", "CLUSTER_MANAGER"]);
+  const { me, base } = await staffPage(params, APPROVER_ROLES);
+  // Older alerts link here: send approvers to the approvals list instead.
+  if (!seesProfiles(me)) redirect(`${base}/registrations`);
   const { id } = await params;
   if (!/^[a-f0-9]{24}$/.test(id)) notFound();
   const e = await prisma.employee.findUnique({ where: { id }, include: { company: { include: { cluster: { select: { name: true } } } } } });
   if (!e) notFound();
-  const allowed = await prisma.company.findFirst({ where: { AND: [{ id: e.companyId }, companyScope(me)] }, select: { id: true } });
-  if (!allowed) notFound();
   const [family, refs] = await Promise.all([
     prisma.familyMember.findMany({ where: { employeeId: id, isActive: true }, orderBy: { createdAt: "asc" } }),
     listReferrals(me, { extra: { employeeId: id } }, { take: 50 }),
   ]);
-  const canEdit = ["SUPER_ADMIN", "SUDO_ADMIN", "CLUSTER_MANAGER"].includes(role);
-  const isCm = role === "CLUSTER_MANAGER";
   const pending = e.approvalStatus === "PENDING";
 
   return (
@@ -41,23 +38,22 @@ export default async function EmployeePage({ params }) {
         subtitle={`Emp ID ${e.employeeCode} · ${e.company.name}`}
         actions={
           <>
-            {canEdit && <EmployeeDialog companyId={e.companyId} employee={JSON.parse(JSON.stringify(e))} trigger={<button className="btn-secondary">Edit</button>} />}
-            {canEdit && role !== "SUDO_ADMIN" && !pending && <EmployeeStatusToggle id={e.id} isActive={e.isActive} />}
-            {role === "SUPER_ADMIN" && <DeleteButton url={`/api/employees/${e.id}`} what={e.fullName} back={`${base}/companies/${e.companyId}`} />}
-            {isCm && e.isActive && !pending && <Link href={`${base}/referrals/new?employee=${e.id}`} className="btn-primary"><Icon name="plus" size={15} /> Raise referral</Link>}
+            <EmployeeDialog companyId={e.companyId} employee={JSON.parse(JSON.stringify(e))} trigger={<button className="btn-secondary">Edit</button>} />
+            {!pending && <EmployeeStatusToggle id={e.id} isActive={e.isActive} />}
+            <DeleteButton url={`/api/employees/${e.id}`} what={e.fullName} back={`${base}/companies/${e.companyId}`} />
           </>
         }
       />
       {e.deletionRequestedAt && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-red-50 px-4 py-3 ring-1 ring-red-200">
-          <span className="text-sm text-red-800">Account deletion requested on {fmtDateTime(e.deletionRequestedAt)}. {role === "SUPER_ADMIN" ? (refs.total ? "This employee has referrals, so erase their personal data instead of deleting." : "Delete the employee to complete it.") : "Only the Super Admin can complete it."}</span>
-          {role === "SUPER_ADMIN" && refs.total > 0 && e.fullName !== "Erased employee" && <EraseButton url={`/api/employees/${e.id}/erase`} what={e.fullName} />}
+          <span className="text-sm text-red-800">Account deletion requested on {fmtDateTime(e.deletionRequestedAt)}. {refs.total ? "This employee has referrals, so erase their personal data instead of deleting." : "Delete the employee to complete it."}</span>
+          {refs.total > 0 && e.fullName !== "Erased employee" && <EraseButton url={`/api/employees/${e.id}/erase`} what={e.fullName} />}
         </div>
       )}
       {pending && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-50 px-4 py-3 ring-1 ring-amber-200">
           <span className="text-sm text-amber-900">This employee registered themselves and is waiting for approval.</span>
-          {canEdit && <RegistrationActions id={e.id} name={e.fullName} />}
+          <RegistrationActions id={e.id} name={e.fullName} />
         </div>
       )}
 
@@ -91,14 +87,14 @@ export default async function EmployeePage({ params }) {
         </Section>
       </div>
 
-      <FamilyManager members={JSON.parse(JSON.stringify(family))} apiBase={`/api/employees/${e.id}/family`} staff canEdit={canEdit} canRemove={role === "SUPER_ADMIN" || isCm} />
+      <FamilyManager members={JSON.parse(JSON.stringify(family))} apiBase={`/api/employees/${e.id}/family`} staff />
 
-      <Section title={`Referrals (${refs.total})`} actions={isCm && e.isActive && !pending ? <Link href={`${base}/referrals/new?employee=${e.id}`} className="btn-primary btn-sm">+ Raise referral</Link> : null}>
+      <Section title={`Referrals (${refs.total})`}>
         {refs.rows.length ? (
           <div className="stagger grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
             {refs.rows.map((r) => <ReferralCard key={r.id} r={r} me={me} href={`${base}/referrals/${r.id}`} />)}
           </div>
-        ) : <Empty title="No referrals yet">{isCm ? "Raise one for this employee or their family." : null}</Empty>}
+        ) : <Empty title="No referrals yet" />}
       </Section>
     </div>
   );

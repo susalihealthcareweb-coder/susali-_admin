@@ -12,11 +12,11 @@ export const GET = route(async (req, { role }) => {
   if (r !== me.role) throw new ApiError(403, "You can load only your own dashboard.");
   switch (me.role) {
     case "SUPER_ADMIN":
-      return ok({ ...(await adminDashboard()), charts: await chartData() });
+      return ok({ ...(await adminDashboard()), charts: await chartData(), pendingApprovals: await pendingRegistrations(me) });
     case "SUDO_ADMIN":
-      return ok({ ...(await adminDashboard()), support: await supportDashboard(me) });
+      return ok({ ...(await adminDashboard()), support: await supportDashboard(me), pendingApprovals: await pendingRegistrations(me) });
     case "SUPPORT":
-      return ok(await supportDashboard(me));
+      return ok({ ...(await supportDashboard(me)), pendingApprovals: await pendingRegistrations(me) });
     case "CLUSTER_MANAGER":
       return ok({ ...(await clusterDashboard(me)), pendingApprovals: await pendingRegistrations(me) });
     case "HOSPITAL_USER":

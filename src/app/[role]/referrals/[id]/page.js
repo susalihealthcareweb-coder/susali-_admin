@@ -3,6 +3,7 @@ import Link from "next/link";
 import { staffPage } from "@/lib/page";
 import { prisma } from "@/lib/prisma";
 import { referralScope } from "@/lib/scope";
+import { seesProfiles } from "@/lib/employee-view";
 import { referralDetail } from "@/lib/referral-queries";
 import { suggestHospitals } from "@/lib/hospital-suggest";
 import { getSettings } from "@/lib/settings";
@@ -87,7 +88,7 @@ export default async function ReferralPage({ params }) {
             <p className="text-sm text-slate-600">{r.status === "INFO_REQUESTED" ? `Support asked: ${r.infoRequestNote}` : `You are filling this in for ${emp.fullName}. SUSALI assigns the hospital after verification.`}</p>
           </div>
           {letter.length > 0 && <Section title="Letters attached"><DocumentList documents={JSON.parse(JSON.stringify(letter))} deletable group={false} /></Section>}
-          <ReferralForm referral={JSON.parse(JSON.stringify(r))} masters={masters} hasLetter={letter.some((d) => d.category === "REFERRAL_LETTER")} family={family} holder={{ name: emp.fullName, staff: true }} basePath={`${base}/referrals`} familyHref={`${base}/employees/${emp.id}#family`} />
+          <ReferralForm referral={JSON.parse(JSON.stringify(r))} masters={masters} hasLetter={letter.some((d) => d.category === "REFERRAL_LETTER")} family={family} holder={{ name: emp.fullName, staff: true }} basePath={`${base}/referrals`} familyHref={`${base}/referrals/new?employee=${emp.id}#family`} />
           <PatientCancel id={r.id} draft={r.status === "DRAFT"} back={`${base}/referrals`} />
         </div>
       )}
@@ -105,7 +106,7 @@ export default async function ReferralPage({ params }) {
             <div className="mt-4 border-t border-[#efe7d6] pt-4">
               <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-gold-700">Card holder (employee)</div>
               <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                <Field label="Employee">{me.role === "HOSPITAL_USER" ? (snap.name || emp.fullName) : <Link className="link" href={`${base}/employees/${emp.id}`}>{snap.name || emp.fullName}</Link>}</Field>
+                <Field label="Employee">{!seesProfiles(me) ? (snap.name || emp.fullName) : <Link className="link" href={`${base}/employees/${emp.id}`}>{snap.name || emp.fullName}</Link>}</Field>
                 <Field label="Employee ID">{snap.employeeCode || emp.employeeCode}</Field>
                 <Field label="Employee status">{emp.isActive ? <Badge tone="green">Active</Badge> : <Badge tone="red">Inactive</Badge>}</Field>
                 <Field label="Mobile">{snap.mobile || emp.mobile}</Field>

@@ -37,6 +37,6 @@ export async function registerEmployee(input, req) {
     data: { ...data, companyId, approvalStatus: "PENDING", selfRegistered: true, consentAt: new Date() },
   });
   await audit({ actorId: employee.id, actorRole: "PATIENT", action: "SELF_REGISTER", entity: "Employee", entityId: employee.id, after: { ...data, companyId }, req });
-  await notify("EMPLOYEE_REGISTERED", { employee: { ...employee, company }, extra: { path: `/employees/${employee.id}` } });
+  await notify("EMPLOYEE_REGISTERED", { employee: { ...employee, company }, extra: { path: "/registrations" } });
   return employee;
 }

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { staffPage, qs } from "@/lib/page";
 import { companyScope } from "@/lib/scope";
+import { employeeSearch, seesProfiles } from "@/lib/employee-view";
 import { PageHeader, Section, Field, Badge, Pagination } from "@/components/ui";
 import SearchBar from "@/components/SearchBar";
 import { LogVisit, CompanyStatusToggle, EmployeeDialog, EmployeeStatusToggle, BulkUpload } from "@/components/CompanyTools";
@@ -21,13 +22,15 @@ export default async function CompanyPage({ params, searchParams }) {
   if (!c) notFound();
   const page = Math.max(1, Number(sp.page) || 1);
   const q = sp.q?.trim();
-  const empWhere = { companyId: id, ...(q ? { OR: [{ fullName: { contains: q, mode: "insensitive" } }, { employeeCode: { contains: q, mode: "insensitive" } }, { mobile: { contains: q } }] } : {}) };
+  const empWhere = { companyId: id, ...employeeSearch(me, q) };
   const [employees, empTotal, visits, refCount] = await Promise.all([
     prisma.employee.findMany({ where: empWhere, orderBy: { createdAt: "desc" }, skip: (page - 1) * 20, take: 20 }),
     prisma.employee.count({ where: empWhere }),
     prisma.companyVisit.findMany({ where: { companyId: id }, orderBy: { visitedAt: "desc" }, take: 10, include: { user: { select: { name: true } } } }),
     prisma.referral.count({ where: { companyId: id, status: { not: "DRAFT" } } }),
   ]);
+  // Only the Super Admin sees employee details; others see name, ID and status.
+  const full = seesProfiles(me);
   const canEdit = ["SUPER_ADMIN", "SUDO_ADMIN", "CLUSTER_MANAGER"].includes(role);
   const isAdmin = ["SUPER_ADMIN", "SUDO_ADMIN"].includes(role);
   return (
@@ -83,27 +86,25 @@ export default async function CompanyPage({ params, searchParams }) {
         title={`Employees (${empTotal})`}
         actions={canEdit && c.isActive && <div className="flex gap-2"><BulkUpload companyId={id} /><EmployeeDialog companyId={id} /></div>}
       >
-        <div className="mb-3"><SearchBar placeholder="Name, employee ID or mobile" /></div>
+        <div className="mb-3"><SearchBar placeholder={full ? "Name, employee ID or mobile" : "Name or employee ID"} /></div>
         {employees.length ? (
           <div className="-mx-4 overflow-x-auto sm:-mx-5">
             <table className="table">
-              <thead><tr><th>Employee</th><th>Mobile</th><th>Department</th><th>Last login</th><th>Status</th>{canEdit && <th></th>}</tr></thead>
+              <thead><tr><th>Employee</th>{full && <><th>Mobile</th><th>Department</th><th>Last login</th></>}<th>Status</th><th></th></tr></thead>
               <tbody>
                 {employees.map((e) => (
                   <tr key={e.id}>
-                    <td><Link className="link" href={`${base}/employees/${e.id}`}>{e.fullName}</Link><div className="text-xs text-slate-500">{e.employeeCode} · {e.gender}</div></td>
-                    <td className="font-mono text-xs">{e.mobile}</td>
+                    <td>{full ? <Link className="link" href={`${base}/employees/${e.id}`}>{e.fullName}</Link> : <span className="font-medium">{e.fullName}</span>}<div className="text-xs text-slate-500">{e.employeeCode}{full ? ` · ${e.gender}` : ""}</div></td>
+                    {full && <><td className="font-mono text-xs">{e.mobile}</td>
                     <td>{e.department}<div className="text-xs text-slate-500">{e.designation}</div></td>
-                    <td className="text-xs text-slate-500">{e.lastLoginAt ? fmtDateTime(e.lastLoginAt) : "Never"}</td>
+                    <td className="text-xs text-slate-500">{e.lastLoginAt ? fmtDateTime(e.lastLoginAt) : "Never"}</td></>}
                     <td>{e.approvalStatus === "PENDING" ? <Badge tone="amber">Awaiting approval</Badge> : e.approvalStatus === "REJECTED" ? <Badge tone="red">Rejected</Badge> : e.isActive ? <Badge tone="green">Active</Badge> : <Badge tone="red">Inactive</Badge>}{e.selfRegistered && <div className="mt-0.5 text-[10px] text-slate-400">Self-registered</div>}</td>
-                    {canEdit && (
                       <td className="whitespace-nowrap text-right">
-                        {e.approvalStatus === "PENDING" ? <div className="flex justify-end"><RegistrationActions id={e.id} name={e.fullName} compact /></div> : <>
+                        {e.approvalStatus === "PENDING" ? <div className="flex justify-end"><RegistrationActions id={e.id} name={e.fullName} compact /></div> : full && <>
                         <EmployeeDialog companyId={id} employee={JSON.parse(JSON.stringify(e))} trigger={<button className="btn-ghost btn-sm">Edit</button>} />
-                        {role !== "SUDO_ADMIN" && <EmployeeStatusToggle id={e.id} isActive={e.isActive} />}
+                        <EmployeeStatusToggle id={e.id} isActive={e.isActive} />
                         </>}
                       </td>
-                    )}
                   </tr>
                 ))}
               </tbody>

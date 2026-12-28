@@ -7,8 +7,10 @@ import { employeeSchema } from "@/lib/validators";
 import { audit } from "@/lib/audit";
 import { checkEmployeeUnique } from "@/lib/employees";
 import { listReferrals } from "@/lib/referral-queries";
+import { employeeView, familyView } from "@/lib/employee-view";
 
-// Full employee record: profile, company, family and referrals.
+// Super Admin: the full record with family and referrals. Other staff: name, employee
+// ID, company and family names, enough to raise a referral.
 export const GET = route(async (req, { id }) => {
   const me = await requireApi(["SUPER_ADMIN", "SUDO_ADMIN", "SUPPORT", "CLUSTER_MANAGER"]);
   if (!isObjectId(id)) throw new ApiError(404, "Employee not found.");
@@ -19,20 +21,17 @@ export const GET = route(async (req, { id }) => {
     prisma.familyMember.findMany({ where: { employeeId: id, isActive: true }, orderBy: { createdAt: "asc" } }),
     listReferrals(me, { extra: { employeeId: id } }, { take: 50 }),
   ]);
-  return ok({ employee, family, referrals: referrals.rows });
+  return ok({ employee: employeeView(me, employee), family: family.map((m) => familyView(me, m)), referrals: referrals.rows });
 });
 
-// Edit an employee or mark them Inactive when they leave.
+// Super Admin only: edit an employee or mark them Inactive when they leave.
 export const PATCH = route(async (req, { id }) => {
-  const me = await requireApi(["SUPER_ADMIN", "SUDO_ADMIN", "CLUSTER_MANAGER"]);
+  const me = await requireApi(["SUPER_ADMIN"]);
   if (!isObjectId(id)) throw new ApiError(404, "Employee not found.");
   const before = await prisma.employee.findUnique({ where: { id } });
   if (!before) throw new ApiError(404, "Employee not found.");
   await getScopedCompany(me, before.companyId);
   const data = await body(req, employeeSchema.partial().extend({ isActive: z.boolean().optional() }));
-  if (me.role === "SUDO_ADMIN" && "isActive" in data && data.isActive !== undefined && data.isActive !== before.isActive) {
-    throw new ApiError(403, "Only the Super Admin can deactivate or reactivate.");
-  }
   if (data.mobile || data.employeeCode) {
     const clash = await checkEmployeeUnique(before.companyId, { mobile: data.mobile || before.mobile, employeeCode: data.employeeCode || before.employeeCode }, id);
     if (clash) throw new ApiError(409, clash);

@@ -212,10 +212,11 @@ for (const k of ["department", "designation", "address", "emergencyName", "emerg
 r = await newbie.req("/api/auth/register", { method: "POST", json: reg });
 check("self-registration succeeds and signs in", r, (x) => x.status === 200 && x.data.redirect === "/patient");
 check("pending employee cannot raise referral", await newbie.req("/api/referrals", { method: "POST", json: {} }), is(403));
-const pend = (await cm.req(`/api/companies/${comp.id}/employees?q=${mob}`)).data.rows[0];
+const pend = (await cm.req(`/api/companies/${comp.id}/employees?q=SELF-${mob.slice(-4)}`)).data.rows[0];
 check("CM sees pending registration", pend?.approvalStatus, (x) => x === "PENDING");
-check("support cannot approve", await support.req(`/api/employees/${pend.id}/approval`, { method: "POST", json: { decision: "APPROVE" } }), is(403));
-check("CM approves", await cm.req(`/api/employees/${pend.id}/approval`, { method: "POST", json: { decision: "APPROVE" } }), is(200));
+check("CM sees the mobile while they wait, nothing personal", pend, (x) => x.mobile === mob && !("dateOfBirth" in x) && !("address" in x));
+check("hospital cannot approve", await hospital.req(`/api/employees/${pend.id}/approval`, { method: "POST", json: { decision: "APPROVE" } }), is(403));
+check("Support approves", await support.req(`/api/employees/${pend.id}/approval`, { method: "POST", json: { decision: "APPROVE" } }), is(200));
 check("employee list filters waiting approval", (await cm.req("/api/employees?status=PENDING")).data.rows, (rows) => Array.isArray(rows) && rows.every((e) => e.approvalStatus === "PENDING"));
 check("approved employee can raise referral", await newbie.req("/api/referrals", { method: "POST", json: {} }), is(201));
 check("approval cannot be repeated", await cm.req(`/api/employees/${pend.id}/approval`, { method: "POST", json: { decision: "REJECT", note: "x" } }), is(409));
@@ -262,7 +263,7 @@ check("support rejects without locking first", await support.req(`/api/referrals
 check("CM cannot add a company", await cm.req("/api/companies", { method: "POST", json: { name: "X Ltd", address: "Road", city: "Hyd", state: "TS", pincode: "500001" } }), is(403));
 check("CM cannot load report filters", await cm.req("/api/reports/options"), is(403));
 check("CM cannot export reports", (await cm.req("/api/reports/export?format=xlsx", { raw: true })).status, (st) => st === 403);
-const lak = (await cm.req(`/api/companies/${comp.id}/employees?q=9010561998`)).data.rows[0];
+const lak = (await cm.req(`/api/companies/${comp.id}/employees?q=Lakshmi%20Prasad`)).data.rows[0];
 const fam = await cm.req(`/api/employees/${lak.id}/family`, { method: "POST", json: { fullName: "CM Added Niece", relation: "Other", gender: "Female", dateOfBirth: "2010-06-01" } });
 check("CM adds family on employee card", fam, is(201));
 r = await cm.req("/api/referrals", { method: "POST", json: { employeeId: lak.id, familyMemberId: fam.data.member.id, urgency: "URGENT" } });
@@ -282,9 +283,23 @@ check("used master cannot be deleted", await admin.req(`/api/admin/dispensaries/
 check("employee with referrals cannot be deleted", await admin.req(`/api/employees/${lak.id}`, { method: "DELETE" }), is(409));
 
 // Pages render for each role
-for (const [c, path] of [[admin, "/super-admin"], [admin, "/super-admin/referrals"], [admin, `/super-admin/referrals/${id}`], [admin, "/super-admin/messages"], [admin, "/super-admin/settings"], [admin, "/super-admin/audit"], [admin, "/super-admin/masters/hospitals"], [admin, "/super-admin/users"], [support, "/support"], [support, "/support/queue"], [support, "/support/referrals"], [sudo, "/sudo-admin/queue"], [admin, "/super-admin/queue"], [cm, "/cluster-manager"], [cm, "/cluster-manager/companies"], [cm, "/cluster-manager/registrations"], [cm, "/cluster-manager/employees"], [cm, "/cluster-manager/employees?status=PENDING"], [admin, "/super-admin/employees"], [support, "/support/employees"], [cm, "/cluster-manager/referrals/new"], [cm, `/cluster-manager/referrals/new?employee=${lak.id}`], [cm, `/cluster-manager/employees/${lak.id}`], [cm, `/cluster-manager/referrals/${cmRef}`], [admin, `/super-admin/employees/${lak.id}`], [admin, "/super-admin/registrations"], [cm, `/cluster-manager/referrals/${id}`], [hospital, "/hospital"], [hospital, "/hospital/referrals?tab=completed"], [patient, "/patient"], [patient, `/patient/referrals/${id}`], [patient, "/patient/records"], [patient, "/patient/referrals/new"]]) {
+for (const [c, path] of [[admin, "/super-admin"], [admin, "/super-admin/referrals"], [admin, `/super-admin/referrals/${id}`], [admin, "/super-admin/messages"], [admin, "/super-admin/settings"], [admin, "/super-admin/audit"], [admin, "/super-admin/masters/hospitals"], [admin, "/super-admin/users"], [support, "/support"], [support, "/support/queue"], [support, "/support/referrals"], [sudo, "/sudo-admin/queue"], [admin, "/super-admin/queue"], [cm, "/cluster-manager"], [cm, "/cluster-manager/companies"], [cm, "/cluster-manager/registrations"], [cm, "/cluster-manager/employees"], [cm, "/cluster-manager/employees?status=PENDING"], [admin, "/super-admin/employees"], [support, "/support/employees"], [cm, "/cluster-manager/referrals/new"], [cm, `/cluster-manager/referrals/new?employee=${lak.id}`], [support, "/support/registrations"], [sudo, "/sudo-admin/registrations"], [cm, `/cluster-manager/referrals/${cmRef}`], [admin, `/super-admin/employees/${lak.id}`], [admin, "/super-admin/registrations"], [cm, `/cluster-manager/referrals/${id}`], [hospital, "/hospital"], [hospital, "/hospital/referrals?tab=completed"], [patient, "/patient"], [patient, `/patient/referrals/${id}`], [patient, "/patient/records"], [patient, "/patient/referrals/new"]]) {
   const p = await c.req(path, { raw: true });
   check(`page ${path} (${c.name})`, p.status, (s) => s === 200);
+}
+// Employee details: only the Super Admin's pages may carry them (including the page data).
+for (const [c, base] of [[sudo, "/sudo-admin"], [support, "/support"], [cm, "/cluster-manager"]]) {
+  // The page streams (loading.js), so the redirect arrives inside a 200 response.
+  const profile = await (await c.req(`${base}/employees/${lak.id}`, { raw: true })).text();
+  check(`${c.name} is sent from the profile to approvals`, profile, (h) => h.includes(`${base}/registrations;`) && !h.includes("9010561998") && !h.includes("Lakshmi Prasad"));
+  for (const path of [`${base}/employees?q=Lakshmi`, `${base}/companies/${comp.id}?q=Lakshmi`]) {
+    const html = await (await c.req(path, { raw: true })).text();
+    check(`page ${path.split("?")[0]} hides the mobile (${c.name})`, html, (h) => h.includes("Lakshmi Prasad") && !h.includes("9010561998") && !h.includes("dateOfBirth"));
+  }
+}
+{
+  const html = await (await admin.req("/super-admin/employees?q=Lakshmi", { raw: true })).text();
+  check("Super Admin's employee list still shows the mobile", html, (h) => h.includes("9010561998"));
 }
 for (const path of ["/", "/login", "/login?mode=email", "/register"]) {
   const p = await new Client("guest").req(path, { raw: true });

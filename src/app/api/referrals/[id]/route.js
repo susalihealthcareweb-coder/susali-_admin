@@ -5,6 +5,7 @@ import { getScopedReferral } from "@/lib/scope";
 import { referralDetail } from "@/lib/referral-queries";
 import { referralDraftSchema } from "@/lib/validators";
 import { audit } from "@/lib/audit";
+import { referralEmployeeView, seesProfiles } from "@/lib/employee-view";
 import { beneficiaryFields } from "@/lib/family";
 import { patientSideEmployee, isRaiser } from "@/lib/referral-owner";
 import { PATIENT_DOC_CATEGORIES } from "@/lib/constants";
@@ -14,6 +15,11 @@ export const GET = route(async (req, { id }) => {
   const me = await requireApi();
   await getScopedReferral(me, id);
   const r = await referralDetail(id);
+  r.employee = referralEmployeeView(me, r.employee);
+  if (r.familyMember && me.role !== "PATIENT" && !seesProfiles(me)) {
+    const { id: fid, fullName, relation, mobile } = r.familyMember;
+    r.familyMember = { id: fid, fullName, relation, mobile };
+  }
   // Cluster Managers see status, not medical documents.
   // Cluster Managers never see hospital documents; the one who raised the
   // referral sees the letters they uploaded.
