@@ -6,6 +6,7 @@ import { VERIFIER_ROLES } from "@/lib/constants";
 import { referralDraftSchema, v } from "@/lib/validators";
 import { nextDraftNo } from "@/lib/counter";
 import { audit } from "@/lib/audit";
+import { assertIdentityComplete } from "@/lib/identity";
 import { beneficiaryFields } from "@/lib/family";
 
 export const GET = route(async (req) => {
@@ -37,6 +38,7 @@ export const POST = route(async (req) => {
   }
   if (emp.approvalStatus === "PENDING") throw new ApiError(403, "Your registration is waiting for approval by your Cluster Manager.");
   if (!emp.company?.isActive) throw new ApiError(403, "Your company is not active on SUSALI. Contact your Cluster Manager.");
+  if (me.role === "PATIENT") await assertIdentityComplete(emp.id);
   const [who, referralNo] = await Promise.all([beneficiaryFields(emp, draft.familyMemberId), nextDraftNo()]);
   const r = await prisma.referral.create({
     data: {

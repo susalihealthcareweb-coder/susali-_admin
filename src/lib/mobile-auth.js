@@ -1,6 +1,7 @@
 import { prisma } from "./prisma";
 import { issueMobileToken } from "./mobile-token";
 import { loadPerson } from "./session";
+import { identityStatus, identityRequired } from "./identity";
 import { ok } from "./api";
 
 // What the app needs about the signed-in person, plus a fresh token.
@@ -16,8 +17,11 @@ export async function profileOf(me) {
   if (me.role === "PATIENT") {
     const e = me.employee;
     const family = await prisma.familyMember.count({ where: { employeeId: e.id, isActive: true } });
+    const identity = await identityStatus(e);
     return {
       role: "PATIENT",
+      identityOn: identity.required,
+      identityPending: identity.required && !identity.complete,
       id: e.id,
       name: e.fullName,
       mobile: e.mobile,
@@ -41,5 +45,5 @@ export async function profileOf(me) {
   const clusters = me.clusterIds?.length ? await prisma.cluster.findMany({ where: { id: { in: me.clusterIds } }, select: { id: true, name: true } }) : [];
   const u = await prisma.user.findUnique({ where: { id: me.id }, select: { deletionRequestedAt: true } });
   const hospital = me.hospitalId ? await prisma.hospital.findUnique({ where: { id: me.hospitalId }, select: { id: true, name: true, city: true } }) : null;
-  return { role: me.role, id: me.id, name: me.name, email: me.email, clusters, hospital, deletionRequestedAt: u?.deletionRequestedAt || null };
+  return { identityOn: await identityRequired(), role: me.role, id: me.id, name: me.name, email: me.email, clusters, hospital, deletionRequestedAt: u?.deletionRequestedAt || null };
 }

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { route, ok } from "@/lib/api";
 import { requireApi } from "@/lib/session";
+import { withIdentity } from "@/lib/identity";
 import { companyScope } from "@/lib/scope";
 import { APPROVER_ROLES, employeeView } from "@/lib/employee-view";
 
@@ -15,5 +16,5 @@ export const GET = route(async (req) => {
     orderBy: { createdAt: status === "PENDING" ? "asc" : "desc" },
     take: 100,
   });
-  return ok({ rows: rows.map((e) => ({ ...employeeView(me, e), companyName: cname[e.companyId] })) });
+  return ok({ rows: await withIdentity(rows.map((e) => ({ ...employeeView(me, e), companyName: cname[e.companyId] }))) });
 });

@@ -4,6 +4,7 @@ import { requireApi } from "@/lib/session";
 import { familySchema } from "@/lib/validators";
 import { scopedEmployee } from "@/lib/family-staff";
 import { isObjectId } from "@/lib/scope";
+import { deleteIdentities } from "@/lib/identity";
 import { audit } from "@/lib/audit";
 import { OPEN_STATUSES } from "@/lib/constants";
 
@@ -15,7 +16,7 @@ async function member(id, fid) {
 }
 
 export const PATCH = route(async (req, { id, fid }) => {
-  const me = await requireApi(["SUPER_ADMIN"]);
+  const me = await requireApi(["SUPER_ADMIN", "SUDO_ADMIN"]);
   await scopedEmployee(me, id);
   const before = await member(id, fid);
   const data = await body(req, familySchema.partial());
@@ -24,7 +25,7 @@ export const PATCH = route(async (req, { id, fid }) => {
   return ok({ member: m });
 });
 
-// Removing hides the member.
+// Removing hides the member (Super Admin only).
 export const DELETE = route(async (req, { id, fid }) => {
   const me = await requireApi(["SUPER_ADMIN"]);
   await scopedEmployee(me, id);
@@ -32,6 +33,7 @@ export const DELETE = route(async (req, { id, fid }) => {
   const open = await prisma.referral.count({ where: { familyMemberId: fid, status: { in: [...OPEN_STATUSES, "DRAFT"] } } });
   if (open) throw new ApiError(409, "This person has an open referral. Finish or cancel it first.");
   await prisma.familyMember.update({ where: { id: fid }, data: { isActive: false } });
+  await deleteIdentities({ personId: fid });
   await audit({ actor: me, action: "DEACTIVATE", entity: "FamilyMember", entityId: fid, req });
   return ok({ ok: true });
 });

@@ -5,7 +5,7 @@ import Dialog from "./Dialog";
 import Icon from "./Icon";
 import { api, run } from "./api-client";
 
-export default function RegistrationActions({ id, name, compact }) {
+export default function RegistrationActions({ id, name, compact, identityMissing }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [rejecting, setRejecting] = useState(false);
@@ -22,8 +22,9 @@ export default function RegistrationActions({ id, name, compact }) {
     }
   };
   return (
-    <div className={`flex gap-2 transition-all duration-300 ${gone ? "scale-95 opacity-0" : ""} ${compact ? "" : "w-full sm:w-auto"}`}>
-      <button className={`btn-primary ${compact ? "btn-sm" : "flex-1 sm:flex-none"}`} disabled={busy} onClick={() => decide("APPROVE")}><Icon name="check" size={15} strokeWidth={2.5} /> Approve</button>
+    <div className={`flex gap-2 transition-all duration-300 ${gone ? "scale-95 opacity-0" : ""} ${compact ? "" : "w-full flex-wrap justify-end sm:w-auto"}`}>
+      {identityMissing && <span className="self-center text-xs text-amber-800">Photo and Aadhaar not added yet</span>}
+      <button className={`btn-primary ${compact ? "btn-sm" : "flex-1 sm:flex-none"}`} disabled={busy || identityMissing} onClick={() => decide("APPROVE")}><Icon name="check" size={15} strokeWidth={2.5} /> Approve</button>
       <button className={`btn-secondary text-red-700 ${compact ? "btn-sm" : "flex-1 sm:flex-none"}`} disabled={busy} onClick={() => setRejecting(true)}>Reject</button>
       <Dialog open={rejecting} onClose={() => setRejecting(false)} title={`Reject ${name}?`} footer={<><button className="btn-secondary" onClick={() => setRejecting(false)}>Back</button><button className="btn-danger" disabled={busy || note.trim().length < 3} onClick={() => decide("REJECT")}>Reject registration</button></>}>
         <label className="block"><span className="label">Reason (shared with the employee)</span>

@@ -10,7 +10,7 @@ import { audit } from "./audit";
 const filled = (schema, message) => schema.refine((x) => x !== null, message);
 
 // Contact details are mandatory when people register themselves. Email, blood
-// group and Aadhaar stay optional (the Privacy policy says Aadhaar is optional).
+// group stay optional; the photo and Aadhaar are asked for right after signing in.
 export const registerSchema = employeeSchema.extend({
   department: filled(v.optStr, "Enter your department."),
   designation: filled(v.optStr, "Enter your designation."),

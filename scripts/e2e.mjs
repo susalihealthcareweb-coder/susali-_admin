@@ -287,8 +287,8 @@ for (const [c, path] of [[admin, "/super-admin"], [admin, "/super-admin/referral
   const p = await c.req(path, { raw: true });
   check(`page ${path} (${c.name})`, p.status, (s) => s === 200);
 }
-// Employee details: only the Super Admin's pages may carry them (including the page data).
-for (const [c, base] of [[sudo, "/sudo-admin"], [support, "/support"], [cm, "/cluster-manager"]]) {
+// Employee details: only the admins' pages may carry them (including the page data).
+for (const [c, base] of [[support, "/support"], [cm, "/cluster-manager"]]) {
   // The page streams (loading.js), so the redirect arrives inside a 200 response.
   const profile = await (await c.req(`${base}/employees/${lak.id}`, { raw: true })).text();
   check(`${c.name} is sent from the profile to approvals`, profile, (h) => h.includes(`${base}/registrations;`) && !h.includes("9010561998") && !h.includes("Lakshmi Prasad"));
@@ -298,8 +298,10 @@ for (const [c, base] of [[sudo, "/sudo-admin"], [support, "/support"], [cm, "/cl
   }
 }
 {
-  const html = await (await admin.req("/super-admin/employees?q=Lakshmi", { raw: true })).text();
-  check("Super Admin's employee list still shows the mobile", html, (h) => h.includes("9010561998"));
+  for (const [c, base] of [[admin, "/super-admin"], [sudo, "/sudo-admin"]]) for (const path of [`${base}/employees?q=Lakshmi`, `${base}/employees/${lak.id}`]) {
+    const html = await (await c.req(path, { raw: true })).text();
+    check(`${c.name} still sees the mobile on ${path.split("?")[0]}`, html, (h) => h.includes("9010561998"));
+  }
 }
 for (const path of ["/", "/login", "/login?mode=email", "/register"]) {
   const p = await new Client("guest").req(path, { raw: true });

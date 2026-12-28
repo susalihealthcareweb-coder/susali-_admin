@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
+import { deleteIdentities } from "./identity";
 
 // Anonymises a person who asked for deletion but has referral history that
 // must be kept. Medical records stay, no longer linked to a name or contact.
@@ -15,6 +16,7 @@ export async function eraseEmployee(id) {
       dateOfBirth: new Date(Date.UTC(year, 0, 1)), isActive: false, consentAt: null,
     },
   });
+  await deleteIdentities({ employeeId: id });
   await prisma.familyMember.updateMany({ where: { employeeId: id }, data: { fullName: "Erased family member", mobile: null, isActive: false } });
   const refs = await prisma.referral.findMany({ where: { employeeId: id }, select: { id: true, patientSnapshot: true, patientRelation: true } });
   for (const r of refs) {

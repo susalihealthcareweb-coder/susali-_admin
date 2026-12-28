@@ -132,7 +132,7 @@ export const EVENTS = {
 Object.assign(EVENTS, {
   EMPLOYEE_REGISTERED: {
     label: "Employee self-registered",
-    to: { cm: [W, A], support: [W, A], sudo: [W, A], patient: [W, S] },
+    to: { cm: [W, A], support: [W, A], sudo: [W, A], super: [W, A], patient: [W, S] },
     template: "susali_registration_received",
     // DLT text: "Dear {#var#}, you have registered on SUSALI successfully…" (name only).
     smsTemplate: () => process.env.MSG91_SMS_REGISTERED_TEMPLATE_ID,

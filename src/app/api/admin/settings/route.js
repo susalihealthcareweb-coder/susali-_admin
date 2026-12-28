@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { route, body, ok } from "@/lib/api";
+import { route, body, ok, ApiError } from "@/lib/api";
 import { requireApi } from "@/lib/session";
 import { getSettings, saveSettings, getTemplateOverrides, saveTemplateOverrides } from "@/lib/settings";
 import { EVENTS } from "@/lib/notify";
+import { identityReady } from "@/lib/identity";
 import { audit } from "@/lib/audit";
 
 const num = (min, max) => z.coerce.number().min(min).max(max);
@@ -29,9 +30,11 @@ export const PUT = route(async (req) => {
       maxFileMb: num(1, 100),
       workdayStartHour: num(0, 23),
       workdayEndHour: num(1, 24),
+      identityRequired: z.boolean().optional(),
     }),
     templates: z.record(z.string(), z.object({ whatsappTemplate: z.string().trim().max(100).optional(), emailSubject: z.string().trim().max(200).optional() })).optional(),
   }));
+  if (input.settings.identityRequired && !identityReady()) throw new ApiError(409, "Add AADHAAR_KEY in Vercel and redeploy before making Aadhaar compulsory.");
   const before = await getSettings();
   await saveSettings({ ...before, ...input.settings });
   if (input.templates) {

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { route, ok, pageParams } from "@/lib/api";
 import { requireApi } from "@/lib/session";
+import { withIdentity } from "@/lib/identity";
 import { companyScope } from "@/lib/scope";
 import { employeeSearch, employeeView } from "@/lib/employee-view";
 
@@ -32,7 +33,7 @@ export const GET = route(async (req) => {
     prisma.employee.count({ where }),
   ]);
   return ok({
-    rows: rows.map(({ _count, ...e }) => ({ ...employeeView(me, e), companyName: cname[e.companyId], familyCount: _count.familyMembers })),
+    rows: await withIdentity(rows.map(({ _count, ...e }) => ({ ...employeeView(me, e), companyName: cname[e.companyId], familyCount: _count.familyMembers }))),
     total,
     page,
     pages: Math.max(1, Math.ceil(total / take)),

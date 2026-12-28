@@ -206,6 +206,28 @@ model FamilyMember {
   @@index([employeeId])
 }
 
+// Photo and Aadhaar of an employee or a family member. Kept apart from both
+// records so it can never slip into a list or export. The number is encrypted
+// (see src/lib/identity.js); the files are private and opened by signed links.
+model Identity {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  personId       String   @unique @db.ObjectId // Employee or FamilyMember id
+  employeeId     String   @db.ObjectId // the card holder
+  familyMemberId String?  @db.ObjectId
+  aadhaarEnc     String
+  aadhaarHash    String // keyed hash, only to spot duplicates
+  aadhaarLast4   String
+  photoKey       String
+  frontKey       String
+  backKey        String?
+  consentAt      DateTime
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([employeeId])
+  @@index([aadhaarHash])
+}
+
 model Dispensary {
   id        String     @id @default(auto()) @map("_id") @db.ObjectId
   name      String

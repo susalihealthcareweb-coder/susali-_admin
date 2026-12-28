@@ -3,6 +3,7 @@ import { route, body, ok, ApiError } from "@/lib/api";
 import { requireApi } from "@/lib/session";
 import { isObjectId } from "@/lib/scope";
 import { familySchema } from "@/lib/validators";
+import { deleteIdentities } from "@/lib/identity";
 import { audit } from "@/lib/audit";
 import { OPEN_STATUSES } from "@/lib/constants";
 
@@ -33,6 +34,7 @@ export const DELETE = route(async (req, { id }) => {
   const open = await prisma.referral.count({ where: { familyMemberId: id, status: { in: [...OPEN_STATUSES, "DRAFT"] } } });
   if (open) throw new ApiError(409, "This person has an open referral. Finish or cancel it first.");
   await prisma.familyMember.update({ where: { id }, data: { isActive: false } });
+  await deleteIdentities({ personId: id });
   await audit({ actor: me, action: "DEACTIVATE", entity: "FamilyMember", entityId: id, req });
   return ok({ ok: true });
 });

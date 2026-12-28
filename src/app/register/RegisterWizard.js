@@ -10,7 +10,7 @@ import { Spinner } from "../login/LoginForm";
 const STEPS = ["Company", "About you", "Contact", "Verify"];
 const EMPTY = {
   companyId: "", companyName: "", employeeCode: "", fullName: "", gender: "", dateOfBirth: "", bloodGroup: "",
-  email: "", department: "", designation: "", aadhaarLast4: "", address: "", emergencyName: "", emergencyMobile: "", mobile: "",
+  email: "", department: "", designation: "", address: "", emergencyName: "", emergencyMobile: "", mobile: "",
 };
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -26,7 +26,7 @@ export default function RegisterWizard() {
   const validate = () => {
     if (step === 0) {
       if (!v.companyId) return "Choose your company from the list.";
-      if (!v.employeeCode.trim()) return "Enter your employee ID.";
+      if (!v.employeeCode.trim()) return "Enter your company employee ID.";
     }
     if (step === 1) {
       if (v.fullName.trim().length < 2) return "Enter your full name.";
@@ -37,7 +37,6 @@ export default function RegisterWizard() {
       if (v.email && !/^\S+@\S+\.\S+$/.test(v.email)) return "Enter a valid email or leave it blank.";
       if (!v.department.trim()) return "Enter your department.";
       if (!v.designation.trim()) return "Enter your designation.";
-      if (v.aadhaarLast4 && !/^\d{4}$/.test(v.aadhaarLast4)) return "Aadhaar last 4 must be 4 digits.";
       if (!v.address.trim()) return "Enter your address.";
       if (!v.emergencyName.trim()) return "Enter an emergency contact name.";
       if (!v.emergencyMobile) return "Enter an emergency contact mobile number.";
@@ -144,8 +143,8 @@ function CompanyStep({ v, setV, set }) {
         )}
       </div>
       <div>
-        <label className="label" htmlFor="empcode">Employee ID</label>
-        <input id="empcode" className="input py-2.5 text-base" placeholder="As on your ID card" value={v.employeeCode} onChange={set("employeeCode")} />
+        <label className="label" htmlFor="empcode">Company employee ID *</label>
+        <input id="empcode" className="input py-2.5 text-base" placeholder="As on your company ID card" value={v.employeeCode} onChange={set("employeeCode")} />
       </div>
     </div>
   );
@@ -178,7 +177,6 @@ function ContactStep({ v, set }) {
       <div className="sm:col-span-2"><label className="label" htmlFor="remail">Email (optional)</label><input id="remail" className="input" type="email" autoComplete="email" value={v.email} onChange={set("email")} /></div>
       <div><label className="label" htmlFor="rdept">Department</label><input id="rdept" className="input" value={v.department} onChange={set("department")} /></div>
       <div><label className="label" htmlFor="rdesig">Designation</label><input id="rdesig" className="input" value={v.designation} onChange={set("designation")} /></div>
-      <div><label className="label" htmlFor="raadhaar">Aadhaar last 4 digits (optional)</label><input id="raadhaar" className="input" inputMode="numeric" maxLength={4} value={v.aadhaarLast4} onChange={(e) => set("aadhaarLast4")({ target: { value: e.target.value.replace(/\D/g, "") } })} /></div>
       <div className="sm:col-span-2"><label className="label" htmlFor="raddress">Address</label><textarea id="raddress" className="input" rows={2} value={v.address} onChange={set("address")} /></div>
       <div><label className="label" htmlFor="rename">Emergency contact name</label><input id="rename" className="input" value={v.emergencyName} onChange={set("emergencyName")} /></div>
       <div><label className="label" htmlFor="remobile">Emergency contact mobile</label><input id="remobile" className="input" inputMode="numeric" maxLength={10} value={v.emergencyMobile} onChange={(e) => set("emergencyMobile")({ target: { value: e.target.value.replace(/\D/g, "") } })} /></div>

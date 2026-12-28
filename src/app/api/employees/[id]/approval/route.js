@@ -4,6 +4,7 @@ import { route, body, ok, ApiError } from "@/lib/api";
 import { requireApi } from "@/lib/session";
 import { getScopedCompany, isObjectId } from "@/lib/scope";
 import { audit } from "@/lib/audit";
+import { hasIdentity, identityRequired } from "@/lib/identity";
 import { notify } from "@/lib/notify";
 import { APPROVER_ROLES, employeeView } from "@/lib/employee-view";
 
@@ -21,6 +22,7 @@ export const POST = route(async (req, { id }) => {
   }));
   if (decision === "REJECT" && !note) throw new ApiError(400, "Add a reason for rejecting.");
   const approved = decision === "APPROVE";
+  if (approved && (await identityRequired()) && !(await hasIdentity(id))) throw new ApiError(409, "They have not added their photo and Aadhaar yet.");
   const updated = await prisma.employee.update({
     where: { id },
     data: {

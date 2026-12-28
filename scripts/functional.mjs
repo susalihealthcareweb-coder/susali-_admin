@@ -95,24 +95,29 @@ check("Support cannot bulk upload", (await call(sp, `/api/companies/${cmCo.id}/e
 // ---------- Employee and family edits by staff ----------
 r = await call(su, `/api/employees/${found.id}`, { method: "PATCH", data: { designation: "Senior Clerk" } });
 check("Super Admin edits the employee", r.status === 200 && r.employee?.designation === "Senior Clerk", r);
-for (const [who, t] of [["Cluster Manager", cm], ["Sudo Admin", sudo]]) check(`${who} cannot edit a saved employee`, (await call(t, `/api/employees/${found.id}`, { method: "PATCH", data: { designation: "X" } })).status === 403);
+r = await call(sudo, `/api/employees/${found.id}`, { method: "PATCH", data: { designation: "Head Clerk" } });
+check("Sudo Admin edits the employee", r.status === 200 && r.employee?.designation === "Head Clerk", r);
+check("Sudo Admin cannot deactivate an employee", (await call(sudo, `/api/employees/${found.id}`, { method: "PATCH", data: { isActive: false } })).status === 403);
+check("Cluster Manager cannot edit a saved employee", (await call(cm, `/api/employees/${found.id}`, { method: "PATCH", data: { designation: "X" } })).status === 403);
 check("Support cannot edit employees", (await call(sp, `/api/employees/${found.id}`, { method: "PATCH", data: { designation: "X" } })).status === 403);
 r = await call(cm, `/api/employees/${found.id}/family`, { method: "POST", data: { fullName: "QA Child", relation: "Son", gender: "Male", dateOfBirth: "2015-01-01" } });
 check("Cluster Manager adds a family member", r.status === 201, r);
 const fid = r.member?.id;
 check("Cluster Manager cannot edit a family member", (await call(cm, `/api/employees/${found.id}/family/${fid}`, { method: "PATCH", data: { fullName: "X Y" } })).status === 403);
-check("Super Admin edits the family member", (await call(su, `/api/employees/${found.id}/family/${fid}`, { method: "PATCH", data: { fullName: "QA Child Renamed" } })).member?.fullName === "QA Child Renamed");
+check("Sudo Admin edits the family member", (await call(sudo, `/api/employees/${found.id}/family/${fid}`, { method: "PATCH", data: { fullName: "QA Child Renamed" } })).member?.fullName === "QA Child Renamed");
 check("Sudo Admin cannot remove family members", (await call(sudo, `/api/employees/${found.id}/family/${fid}`, { method: "DELETE" })).status === 403);
 check("Super Admin removes the family member", (await call(su, `/api/employees/${found.id}/family/${fid}`, { method: "DELETE" })).status === 200);
 check("removed member no longer listed", !((await call(cm, `/api/employees/${found.id}/family`)).rows || []).some((m) => m.id === fid));
 
-// ---------- Employee details are for the Super Admin only ----------
+// ---------- Employee details are for the admins only ----------
 {
   const PRIVATE = ["gender", "dateOfBirth", "email", "department", "designation", "bloodGroup", "address", "aadhaarLast4", "emergencyName", "emergencyMobile", "lastLoginAt"];
   const leaks = (x, keys = PRIVATE) => keys.filter((k) => k in (x || {}));
-  const full = await call(su, `/api/employees/${found.id}`);
-  check("Super Admin still sees the full record", full.employee?.mobile === goodMobile && full.employee?.address === "Hyderabad" && full.employee?.dateOfBirth, full);
-  for (const [who, t] of [["Sudo Admin", sudo], ["Support", sp], ["Cluster Manager", cm]]) {
+  for (const [who, t] of [["Super Admin", su], ["Sudo Admin", sudo]]) {
+    const full = await call(t, `/api/employees/${found.id}`);
+    check(`${who} sees the full record`, full.employee?.mobile === goodMobile && full.employee?.address === "Hyderabad" && full.employee?.dateOfBirth, full);
+  }
+  for (const [who, t] of [["Support", sp], ["Cluster Manager", cm]]) {
     const one = await call(t, `/api/employees/${found.id}`);
     check(`${who} gets only the name, ID and company of an employee`, one.employee?.fullName === "QA Bulk Person" && one.employee?.company?.name && !leaks(one.employee, [...PRIVATE, "mobile"]).length, one);
     const lists = [(await call(t, "/api/employees")).rows, (await call(t, `/api/companies/${cmCo.id}/employees`)).rows, (await call(t, "/api/registrations?status=APPROVED")).rows];
@@ -122,8 +127,7 @@ check("removed member no longer listed", !((await call(cm, `/api/employees/${fou
     const ref = refs[0] && (await call(t, `/api/referrals/${refs[0].id}`)).referral;
     check(`${who} still gets the name and number inside a referral, nothing more`, ref?.employee?.fullName && ref.employee.mobile && !leaks(ref.employee).length && !leaks(ref.familyMember).length, ref?.employee);
   }
-  const log = (await call(sudo, "/api/admin/audit-logs?entity=Employee")).rows || [];
-  check("Sudo Admin's audit log hides employee details", log.length && log.every((x) => x.before === null && x.after === null), log[0]);
+  for (const [who, t] of [["Support", sp], ["Cluster Manager", cm]]) check(`${who} cannot read the audit log`, (await call(t, "/api/admin/audit-logs")).status === 403);
 }
 
 // ---------- Patient profile and alerts ----------
@@ -160,7 +164,7 @@ const regId = r.me?.id;
   if (!/\/susali_test(\?|$)/.test(process.env.DATABASE_URL || "")) throw new Error("Not the test database");
   const { PrismaClient } = await import("@prisma/client");
   const db = new PrismaClient();
-  const staff = await db.user.findMany({ where: { isActive: true, muteWhatsapp: false, role: { in: ["SUPPORT", "SUDO_ADMIN"] } }, select: { id: true, role: true } });
+  const staff = await db.user.findMany({ where: { isActive: true, muteWhatsapp: false, role: { in: ["SUPPORT", "SUDO_ADMIN", "SUPER_ADMIN"] } }, select: { id: true, role: true } });
   let sent = [];
   for (let i = 0; i < 20; i++) {
     const all = await db.notification.findMany({ where: { event: "EMPLOYEE_REGISTERED", createdAt: { gte: new Date(Date.now() - 5 * 60 * 1000) } } });
@@ -168,7 +172,7 @@ const regId = r.me?.id;
     if (sent.length && sent.every((n) => n.status === "SENT")) break;
     await new Promise((ok) => setTimeout(ok, 500));
   }
-  for (const role of ["SUPPORT", "SUDO_ADMIN"]) for (const ch of ["WHATSAPP", "IN_APP"]) {
+  for (const role of ["SUPPORT", "SUDO_ADMIN", "SUPER_ADMIN"]) for (const ch of ["WHATSAPP", "IN_APP"]) {
     const ids = staff.filter((u) => u.role === role).map((u) => u.id);
     check(`registration alerts ${role} on ${ch}`, ids.length && ids.every((id) => sent.filter((n) => n.userId === id && n.channel === ch && n.status === "SENT").length === 1), sent);
   }
@@ -176,7 +180,7 @@ const regId = r.me?.id;
   await db.$disconnect();
 }
 check("a pending employee cannot raise a referral", (await call(rt, "/api/referrals", { method: "POST", data: {} })).status === 403);
-for (const [who, t] of [["Sudo Admin", sudo], ["Support", sp], ["Cluster Manager", cm]]) {
+for (const [who, t] of [["Support", sp], ["Cluster Manager", cm]]) {
   const row = ((await call(t, "/api/registrations")).rows || []).find((e) => e.id === regId);
   check(`${who} sees the waiting person's name, ID, company and mobile only`, row?.fullName === "QA App Registrant" && row.employeeCode === regCode && row.companyName && row.mobile === regMobile && !["gender", "dateOfBirth", "address", "department", "emergencyName"].some((k) => k in row), row);
 }

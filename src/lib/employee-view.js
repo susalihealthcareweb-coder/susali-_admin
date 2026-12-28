@@ -1,8 +1,9 @@
-// Only the Super Admin sees an employee's full record. Sudo Admin, Support and
-// Cluster Managers approve registrations and pick employees for referrals, so
+// Only the Super Admin and Sudo Admin see and edit an employee's full record.
+// Support and Cluster Managers approve registrations and pick employees for referrals, so
 // they get just enough to recognise the person.
 export const APPROVER_ROLES = ["SUPER_ADMIN", "SUDO_ADMIN", "SUPPORT", "CLUSTER_MANAGER"];
-export const seesProfiles = (me) => me.role === "SUPER_ADMIN";
+export const PROFILE_ROLES = ["SUPER_ADMIN", "SUDO_ADMIN"];
+export const seesProfiles = (me) => PROFILE_ROLES.includes(me.role);
 
 // Name, employee ID, company and status; the mobile only while they wait for approval.
 export function employeeView(me, e) {
@@ -27,7 +28,7 @@ export function familyView(me, m) {
   return seesProfiles(me) ? m : { id: m.id, fullName: m.fullName, relation: m.relation };
 }
 
-// Name and employee ID search; only the Super Admin can also look people up by mobile.
+// Name and employee ID search; only the admins can also look people up by mobile.
 export function employeeSearch(me, q) {
   const term = String(q || "").trim();
   if (!term) return {};
@@ -47,10 +48,4 @@ export function referralEmployeeView(me, e) {
     isActive: e.isActive,
     ...(e.company ? { company: e.company } : {}),
   };
-}
-
-// The audit log keeps full before/after values; hide them for employee records.
-export function auditView(me, row) {
-  if (seesProfiles(me) || !["Employee", "FamilyMember"].includes(row.entity)) return row;
-  return { ...row, before: null, after: null };
 }

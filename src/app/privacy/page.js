@@ -53,7 +53,7 @@ export default function Privacy() {
       <H2>Your rights</H2>
       <ul className="list-disc space-y-1 pl-6">
         <li>See a summary of the personal data we hold about you and who it was shared with.</li>
-        <li>Correct or update your details. Most can be changed in the app; ask your Cluster Manager or us for the rest.</li>
+        <li>Correct or update your details. Most can be changed in the app; ask us for the rest.</li>
         <li>Withdraw your consent and ask us to delete your account and personal data. Withdrawing consent means we can no longer manage referrals for you.</li>
         <li>Nominate another person to exercise these rights if you die or become unable to.</li>
         <li>Raise a grievance with our Grievance Officer, and if you are not satisfied, complain to the Data Protection Board of India.</li>

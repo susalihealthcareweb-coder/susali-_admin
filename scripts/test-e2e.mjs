@@ -57,6 +57,7 @@ const env = {
   SEED_DEMO: "1",
   SEED_ADMIN_EMAIL: "admin@susali.in",
   SEED_ADMIN_PASSWORD: "ChangeMe@123",
+  AADHAAR_KEY: Buffer.alloc(32, "susali-test").toString("base64"), // test data only
   CRON_SECRET: fileEnv.CRON_SECRET || "test-cron-secret",
 };
 
@@ -141,6 +142,9 @@ try {
   } else {
     console.log("(skipping mobile app tests: ../susali-mobile not found)");
   }
+
+  step("Photo and Aadhaar (scripts/identity.mjs)");
+  results.push(["identity", await run("node", ["scripts/identity.mjs", BASE])]);
 
   // Last: it uses up OTP and login attempts on throwaway accounts.
   step("Security and robustness (scripts/security.mjs)");

@@ -5,6 +5,8 @@ import { staffPage } from "@/lib/page";
 import { APPROVER_ROLES, seesProfiles } from "@/lib/employee-view";
 import { listReferrals } from "@/lib/referral-queries";
 import { PageHeader, Section, Field, Badge, Empty } from "@/components/ui";
+import { IdentityCard } from "@/components/Identity";
+import { cardIdentity, identityRequired } from "@/lib/identity";
 import FamilyManager from "@/components/FamilyManager";
 import ReferralCard from "@/components/ReferralCard";
 import { EmployeeDialog, EmployeeStatusToggle } from "@/components/CompanyTools";
@@ -15,19 +17,23 @@ import { fmtDate, fmtDateTime, ageFrom } from "@/lib/format";
 
 export const metadata = { title: "Employee" };
 
-// Everything about one employee: profile, family on the card and referrals. Super Admin only.
+// Everything about one employee: profile, family on the card and referrals. Super Admin and Sudo Admin only;
+// just the Super Admin can deactivate, delete, erase or remove family.
 export default async function EmployeePage({ params }) {
-  const { me, base } = await staffPage(params, APPROVER_ROLES);
+  const { me, base, role } = await staffPage(params, APPROVER_ROLES);
   // Older alerts link here: send approvers to the approvals list instead.
   if (!seesProfiles(me)) redirect(`${base}/registrations`);
   const { id } = await params;
   if (!/^[a-f0-9]{24}$/.test(id)) notFound();
   const e = await prisma.employee.findUnique({ where: { id }, include: { company: { include: { cluster: { select: { name: true } } } } } });
   if (!e) notFound();
-  const [family, refs] = await Promise.all([
+  const [family, refs, needsId] = await Promise.all([
     prisma.familyMember.findMany({ where: { employeeId: id, isActive: true }, orderBy: { createdAt: "asc" } }),
     listReferrals(me, { extra: { employeeId: id } }, { take: 50 }),
+    identityRequired(),
   ]);
+  const people = await cardIdentity(e, family);
+  const isSuper = role === "SUPER_ADMIN";
   const pending = e.approvalStatus === "PENDING";
 
   return (
@@ -39,15 +45,15 @@ export default async function EmployeePage({ params }) {
         actions={
           <>
             <EmployeeDialog companyId={e.companyId} employee={JSON.parse(JSON.stringify(e))} trigger={<button className="btn-secondary">Edit</button>} />
-            {!pending && <EmployeeStatusToggle id={e.id} isActive={e.isActive} />}
-            <DeleteButton url={`/api/employees/${e.id}`} what={e.fullName} back={`${base}/companies/${e.companyId}`} />
+            {isSuper && !pending && <EmployeeStatusToggle id={e.id} isActive={e.isActive} />}
+            {isSuper && <DeleteButton url={`/api/employees/${e.id}`} what={e.fullName} back={`${base}/companies/${e.companyId}`} />}
           </>
         }
       />
       {e.deletionRequestedAt && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-red-50 px-4 py-3 ring-1 ring-red-200">
-          <span className="text-sm text-red-800">Account deletion requested on {fmtDateTime(e.deletionRequestedAt)}. {refs.total ? "This employee has referrals, so erase their personal data instead of deleting." : "Delete the employee to complete it."}</span>
-          {refs.total > 0 && e.fullName !== "Erased employee" && <EraseButton url={`/api/employees/${e.id}/erase`} what={e.fullName} />}
+          <span className="text-sm text-red-800">Account deletion requested on {fmtDateTime(e.deletionRequestedAt)}. {!isSuper ? "Only the Super Admin can complete it." : refs.total ? "This employee has referrals, so erase their personal data instead of deleting." : "Delete the employee to complete it."}</span>
+          {isSuper && refs.total > 0 && e.fullName !== "Erased employee" && <EraseButton url={`/api/employees/${e.id}/erase`} what={e.fullName} />}
         </div>
       )}
       {pending && (
@@ -87,7 +93,16 @@ export default async function EmployeePage({ params }) {
         </Section>
       </div>
 
-      <FamilyManager members={JSON.parse(JSON.stringify(family))} apiBase={`/api/employees/${e.id}/family`} staff />
+      {people.length > 0 && (
+        <Section title="Photo and Aadhaar">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {people.map((p) => <IdentityCard key={p.id} personId={p.id} name={p.name} relation={p.relation} last4={p.last4} hasBack={p.hasBack} />)}
+          </div>
+          <p className="mt-3 text-xs text-slate-500">Only the Super Admin and Sudo Admin see this. Every look at an Aadhaar is recorded in the audit log.</p>
+        </Section>
+      )}
+
+      <FamilyManager members={JSON.parse(JSON.stringify(family))} apiBase={`/api/employees/${e.id}/family`} staff canRemove={isSuper} identity={needsId} employeeId={e.id} />
 
       <Section title={`Referrals (${refs.total})`}>
         {refs.rows.length ? (

@@ -5,11 +5,13 @@ import { companyScope } from "@/lib/scope";
 import { APPROVER_ROLES, employeeView, seesProfiles } from "@/lib/employee-view";
 import { PageHeader, Empty, Badge, Tabs } from "@/components/ui";
 import RegistrationActions from "@/components/RegistrationActions";
+import { PersonPhoto } from "@/components/Identity";
+import { withIdentity } from "@/lib/identity";
 import { fmtDate, fmtDateTime, ageFrom } from "@/lib/format";
 
 export const metadata = { title: "Approvals" };
 
-// Self-registered employees waiting for approval. Everyone but the Super Admin sees
+// Self-registered employees waiting for approval. Support and Cluster Managers see
 // only name, employee ID, company and (while waiting) the mobile.
 export default async function Registrations({ params, searchParams }) {
   const { me, base } = await staffPage(params, APPROVER_ROLES);
@@ -22,7 +24,7 @@ export default async function Registrations({ params, searchParams }) {
     prisma.employee.findMany({ where: { ...where, approvalStatus: tab }, orderBy: { createdAt: tab === "PENDING" ? "asc" : "desc" }, take: 100 }),
     prisma.employee.groupBy({ by: ["approvalStatus"], where, _count: { _all: true } }),
   ]);
-  const rows = found.map((e) => employeeView(me, e));
+  const rows = await withIdentity(found.map((e) => employeeView(me, e)));
   const full = seesProfiles(me);
   const count = (s) => counts.find((c) => c.approvalStatus === s)?._count._all || 0;
   return (
@@ -34,7 +36,7 @@ export default async function Registrations({ params, searchParams }) {
           {rows.map((e) => (
             <div key={e.id} className="card card-pad lift">
               <div className="flex items-start gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-400 to-brand-700 font-semibold text-white">{e.fullName.split(" ").map((x) => x[0]).slice(0, 2).join("")}</span>
+                {e.hasPhoto ? <PersonPhoto personId={e.id} name={e.fullName} /> : <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-400 to-brand-700 font-semibold text-white">{e.fullName.split(" ").map((x) => x[0]).slice(0, 2).join("")}</span>}
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{e.fullName}</span>{tab === "PENDING" && <Badge tone="amber">Waiting</Badge>}</div>
                   <div className="text-sm text-slate-600">{e.employeeCode} · <Link className="link" href={`${base}/companies/${e.companyId}`}>{cmap[e.companyId]?.name}</Link></div>
@@ -45,7 +47,7 @@ export default async function Registrations({ params, searchParams }) {
                   {e.approvalNote && <div className="mt-1 text-xs text-red-700">Reason: {e.approvalNote}</div>}
                 </div>
               </div>
-              {tab === "PENDING" && <div className="mt-4 flex justify-end border-t border-slate-100 pt-3"><RegistrationActions id={e.id} name={e.fullName} /></div>}
+              {tab === "PENDING" && <div className="mt-4 flex justify-end border-t border-slate-100 pt-3"><RegistrationActions id={e.id} name={e.fullName} identityMissing={e.identityMissing} /></div>}
             </div>
           ))}
         </div>

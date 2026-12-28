@@ -3,6 +3,7 @@ import { Section, Field } from "@/components/ui";
 import ProfileForm from "@/components/ProfileForm";
 import FamilyManager from "@/components/FamilyManager";
 import { prisma } from "@/lib/prisma";
+import { identityRequired } from "@/lib/identity";
 import { fmtDate } from "@/lib/format";
 
 export const metadata = { title: "Profile" };
@@ -26,9 +27,9 @@ export default async function Profile() {
           <Field label="Department">{e.department}</Field>
           <Field label="Designation">{e.designation}</Field>
         </dl>
-        <p className="mt-3 text-xs text-slate-400">To correct these, contact your Cluster Manager.</p>
+        <p className="mt-3 text-xs text-slate-400">To correct these, contact SUSALI support.</p>
       </Section>
-      <FamilyManager members={JSON.parse(JSON.stringify(family))} />
+      <FamilyManager members={JSON.parse(JSON.stringify(family))} identity={await identityRequired()} />
       <ProfileForm initial={{ email: e.email || "", address: e.address || "", emergencyName: e.emergencyName || "", emergencyMobile: e.emergencyMobile || "" }} />
     </div>
   );

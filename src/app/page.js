@@ -32,7 +32,7 @@ export default async function Home() {
           <p className="animate-fade-up mx-auto mt-5 max-w-xl text-base text-slate-600 sm:text-lg lg:mx-0" style={{ animationDelay: "0.16s" }}>From the dispensary letter to the hospital report — for you and your family, verified, tracked at every step and stored safely.</p>
           <div className="animate-fade-up mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start" style={{ animationDelay: "0.24s" }}>
             <Link href="/login" className="btn-primary group px-7 py-3 text-base">Log in <Icon name="arrowRight" size={17} className="transition-transform group-hover:translate-x-1" /></Link>
-            <Link href="/register" className="btn-secondary px-7 py-3 text-base">Register as employee</Link>
+            <Link href="/register" className="btn-secondary px-7 py-3 text-base">Employee registration</Link>
           </div>
         </div>
         <div className="order-1 flex justify-center lg:order-2">

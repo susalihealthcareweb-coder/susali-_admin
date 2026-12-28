@@ -6,26 +6,32 @@ import Dialog from "./Dialog";
 import Icon from "./Icon";
 import { api, run } from "./api-client";
 import { RELATIONS, GENDERS, BLOOD_GROUPS } from "@/lib/constants";
+import IdentityFields, { EMPTY_IDENTITY, identityProblem, uploadIdentity } from "./IdentityFields";
+import { toast } from "./Toaster";
 import { ageFrom, toInputDate } from "@/lib/format";
 
 const EMPTY = { fullName: "", relation: "Spouse", gender: "Female", dateOfBirth: "", bloodGroup: "", mobile: "" };
 
 // Family members covered by the employee's card. namesOnly: staff who may add a
 // person but not see or change the details of those already on it.
-export default function FamilyManager({ members, apiBase = "/api/patient/family", staff = false, namesOnly = false }) {
+export default function FamilyManager({ members, apiBase = "/api/patient/family", staff = false, namesOnly = false, canRemove = true, identity = false, employeeId }) {
   const router = useRouter();
   const [edit, setEdit] = useState(null);
+  const [id, setId] = useState(EMPTY_IDENTITY);
   const [busy, setBusy] = useState(false);
   const v = edit?.v;
   const set = (k, x) => setEdit((cur) => ({ ...cur, v: { ...cur.v, [k]: x } }));
 
   const save = async (e) => {
     e.preventDefault();
+    const needsId = identity && !edit?.id;
+    const problem = needsId && identityProblem(id);
+    if (problem) return toast(problem, "error");
     setBusy(true);
     const data = { ...v, bloodGroup: v.bloodGroup || null, mobile: v.mobile || null };
-    const ok = await run(() => api(edit?.id ? `${apiBase}/${edit?.id}` : apiBase, { method: edit?.id ? "PATCH" : "POST", data }), edit?.id ? "Saved" : `${v.fullName} added to your card`);
+    const ok = await run(async () => api(edit?.id ? `${apiBase}/${edit?.id}` : apiBase, { method: edit?.id ? "PATCH" : "POST", data: needsId ? { ...data, identity: await uploadIdentity(id, employeeId) } : data }), edit?.id ? "Saved" : `${v.fullName} added to ${staff ? "the" : "your"} card`);
     setBusy(false);
-    if (ok) { setEdit(null); router.refresh(); }
+    if (ok) { setEdit(null); setId(EMPTY_IDENTITY); router.refresh(); }
   };
   const remove = async (m) => {
     if (!(await ask({ title: `Remove ${m.fullName} from your card?`, message: "Their past referrals stay on record.", confirmLabel: "Remove", danger: true }))) return;
@@ -53,7 +59,7 @@ export default function FamilyManager({ members, apiBase = "/api/patient/family"
                 </div>
                 <div className="flex shrink-0 gap-1">
                   {!namesOnly && <button className="btn-ghost btn-sm" onClick={() => setEdit({ id: m.id, v: { ...EMPTY, ...m, dateOfBirth: toInputDate(m.dateOfBirth), bloodGroup: m.bloodGroup || "", mobile: m.mobile || "" } })} aria-label={`Edit ${m.fullName}`}>Edit</button>}
-                  {!namesOnly && <button className="btn-ghost btn-sm text-red-700" onClick={() => remove(m)} aria-label={`Remove ${m.fullName}`}><Icon name="x" size={14} /></button>}
+                  {canRemove && !namesOnly && <button className="btn-ghost btn-sm text-red-700" onClick={() => remove(m)} aria-label={`Remove ${m.fullName}`}><Icon name="x" size={14} /></button>}
                 </div>
               </li>
             ))}
@@ -83,6 +89,7 @@ export default function FamilyManager({ members, apiBase = "/api/patient/family"
               <div><label className="block"><span className="label">Blood group</span><select className="input" value={v.bloodGroup} onChange={(e) => set("bloodGroup", e.target.value)}><option value="">—</option>{BLOOD_GROUPS.map((g) => <option key={g}>{g}</option>)}</select></label></div>
               <div><label className="block"><span className="label">Mobile (optional)</span><input className="input" inputMode="numeric" maxLength={10} value={v.mobile} onChange={(e) => set("mobile", e.target.value.replace(/\D/g, ""))} /></label></div>
             </div>
+            {identity && !edit?.id && <div className="border-t border-[#efe7d6] pt-4"><IdentityFields value={id} onChange={setId} name={v.fullName} /></div>}
           </form>
         )}
       </Dialog>

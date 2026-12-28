@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { staffPage, qs } from "@/lib/page";
+import { withIdentity } from "@/lib/identity";
 import { companyScope } from "@/lib/scope";
 import { employeeSearch, seesProfiles } from "@/lib/employee-view";
 import { PageHeader, Section, Field, Badge, Pagination } from "@/components/ui";
@@ -23,14 +24,15 @@ export default async function CompanyPage({ params, searchParams }) {
   const page = Math.max(1, Number(sp.page) || 1);
   const q = sp.q?.trim();
   const empWhere = { companyId: id, ...employeeSearch(me, q) };
-  const [employees, empTotal, visits, refCount] = await Promise.all([
+  const [found, empTotal, visits, refCount] = await Promise.all([
     prisma.employee.findMany({ where: empWhere, orderBy: { createdAt: "desc" }, skip: (page - 1) * 20, take: 20 }),
     prisma.employee.count({ where: empWhere }),
     prisma.companyVisit.findMany({ where: { companyId: id }, orderBy: { visitedAt: "desc" }, take: 10, include: { user: { select: { name: true } } } }),
     prisma.referral.count({ where: { companyId: id, status: { not: "DRAFT" } } }),
   ]);
-  // Only the Super Admin sees employee details; others see name, ID and status.
+  // Only the admins see employee details; others see name, ID and status.
   const full = seesProfiles(me);
+  const employees = await withIdentity(found);
   const canEdit = ["SUPER_ADMIN", "SUDO_ADMIN", "CLUSTER_MANAGER"].includes(role);
   const isAdmin = ["SUPER_ADMIN", "SUDO_ADMIN"].includes(role);
   return (
@@ -100,9 +102,9 @@ export default async function CompanyPage({ params, searchParams }) {
                     <td className="text-xs text-slate-500">{e.lastLoginAt ? fmtDateTime(e.lastLoginAt) : "Never"}</td></>}
                     <td>{e.approvalStatus === "PENDING" ? <Badge tone="amber">Awaiting approval</Badge> : e.approvalStatus === "REJECTED" ? <Badge tone="red">Rejected</Badge> : e.isActive ? <Badge tone="green">Active</Badge> : <Badge tone="red">Inactive</Badge>}{e.selfRegistered && <div className="mt-0.5 text-[10px] text-slate-400">Self-registered</div>}</td>
                       <td className="whitespace-nowrap text-right">
-                        {e.approvalStatus === "PENDING" ? <div className="flex justify-end"><RegistrationActions id={e.id} name={e.fullName} compact /></div> : full && <>
+                        {e.approvalStatus === "PENDING" ? <div className="flex justify-end"><RegistrationActions id={e.id} name={e.fullName} identityMissing={e.identityMissing} compact /></div> : full && <>
                         <EmployeeDialog companyId={id} employee={JSON.parse(JSON.stringify(e))} trigger={<button className="btn-ghost btn-sm">Edit</button>} />
-                        <EmployeeStatusToggle id={e.id} isActive={e.isActive} />
+                        {role === "SUPER_ADMIN" && <EmployeeStatusToggle id={e.id} isActive={e.isActive} />}
                         </>}
                       </td>
                   </tr>

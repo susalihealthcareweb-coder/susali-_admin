@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
+import fs from "node:fs/promises";
 import path from "node:path";
-import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 // Private file storage on Cloudflare R2 (S3-compatible) with signed URLs.
@@ -72,4 +73,23 @@ export async function signDownload(key, fileName, mimeType) {
   const sig = localSig(["get", key, exp]);
   const q = new URLSearchParams({ key, exp: String(exp), name: fileName, type: mimeType || "", sig });
   return `/api/files?${q}`;
+}
+
+// First bytes of a stored file, or null when it was never uploaded.
+export async function readStart(key, bytes = 16) {
+  try {
+    if (cloudEnabled()) {
+      const r = await client().send(new GetObjectCommand({ Bucket: process.env.R2_BUCKET, Key: key, Range: `bytes=0-${bytes - 1}` }));
+      return Buffer.from(await r.Body.transformToByteArray());
+    }
+    return (await fs.readFile(path.join(LOCAL_ROOT(), key))).subarray(0, bytes);
+  } catch (e) {
+    if (e?.code === "ENOENT" || ["NoSuchKey", "NotFound", "InvalidRange"].includes(e?.name)) return null;
+    throw e;
+  }
+}
+
+export async function deleteFile(key) {
+  if (cloudEnabled()) await client().send(new DeleteObjectCommand({ Bucket: process.env.R2_BUCKET, Key: key }));
+  else await fs.rm(path.join(LOCAL_ROOT(), key), { force: true });
 }

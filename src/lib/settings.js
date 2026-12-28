@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   maxFileMb: 20,
   workdayStartHour: 9,
   workdayEndHour: 18,
+  identityRequired: false, // photo and Aadhaar compulsory (Super Admin switches it on)
   workingDays: [1, 2, 3, 4, 5, 6], // Mon–Sat
 };
 

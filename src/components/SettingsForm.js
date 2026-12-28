@@ -24,7 +24,7 @@ export default function SettingsForm({ settings, templates }) {
     e.preventDefault();
     setBusy(true);
     const tpl = Object.fromEntries(t.map((x) => [x.key, { whatsappTemplate: x.whatsappTemplate, emailSubject: x.emailSubject }]));
-    const ok = await run(() => api("/api/admin/settings", { method: "PUT", data: { settings: Object.fromEntries(NUMS.map(([k]) => [k, Number(s[k])])), templates: tpl } }), "Settings saved");
+    const ok = await run(() => api("/api/admin/settings", { method: "PUT", data: { settings: { ...Object.fromEntries(NUMS.map(([k]) => [k, Number(s[k])])), identityRequired: Boolean(s.identityRequired) }, templates: tpl } }), "Settings saved");
     setBusy(false);
     if (ok) router.refresh();
   };
@@ -36,6 +36,11 @@ export default function SettingsForm({ settings, templates }) {
           {NUMS.map(([k, l]) => <div key={k}><label className="block"><span className="label">{l}</span><input type="number" className="input" min={0} value={s[k]} onChange={(e) => { const val = e.target.value; setS((x) => ({ ...x, [k]: val })); }} /></label></div>)}
         </div>
         <p className="mt-2 text-xs text-slate-500">Working days are Monday to Saturday.</p>
+      </section>
+      <section className="card card-pad">
+        <h2 className="mb-2 text-sm font-semibold">Photo and Aadhaar</h2>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={Boolean(s.identityRequired)} onChange={(e) => { const on = e.target.checked; setS((x) => ({ ...x, identityRequired: on })); }} /> Make the photo and Aadhaar of every employee and family member compulsory</label>
+        <p className="mt-2 text-xs text-slate-500">Employees must add these at their next login, and approvals wait until they do. Turn this on only after app version 1.0.1 (build 12) is in both stores: older apps cannot add photos.</p>
       </section>
       <section className="card card-pad">
         <h2 className="mb-1 text-sm font-semibold">Notification templates</h2>

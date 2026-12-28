@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { staffPage, qs } from "@/lib/page";
+import { withIdentity } from "@/lib/identity";
 import { companyScope } from "@/lib/scope";
 import { APPROVER_ROLES, employeeSearch, employeeView, seesProfiles } from "@/lib/employee-view";
 import { PageHeader, Pagination, Tabs, Empty, Badge } from "@/components/ui";
@@ -14,7 +15,7 @@ export const metadata = { title: "Employees" };
 const PER_PAGE = 24;
 
 // All employees across this person's companies: search, filter, add, approve.
-// Only the Super Admin sees personal details and opens the full profile.
+// Only the admins see personal details and open the full profile.
 export default async function Employees({ params, searchParams }) {
   const { me, base, role } = await staffPage(params, APPROVER_ROLES);
   const sp = await searchParams;
@@ -42,7 +43,7 @@ export default async function Employees({ params, searchParams }) {
     ]),
   ]);
   const full = seesProfiles(me);
-  const rows = found.map((e) => ({ ...employeeView(me, e), _count: e._count }));
+  const rows = await withIdentity(found.map((e) => ({ ...employeeView(me, e), _count: e._count })));
   const canAdd = ["SUPER_ADMIN", "SUDO_ADMIN", "CLUSTER_MANAGER"].includes(role);
   const activeCompanies = companies.filter((c) => c.isActive);
   const tabHref = (k) => `${base}/employees${qs(sp, { status: k === "ALL" ? null : k, page: null })}`;
@@ -93,7 +94,7 @@ export default async function Employees({ params, searchParams }) {
                   </div>
                 </Card>
                 {!pending && e.isActive && role === "CLUSTER_MANAGER" && <div className="border-t border-[#efe7d6] px-4 py-2 text-right"><Link className="link text-sm" href={`${base}/referrals/new?employee=${e.id}`}>Raise referral</Link></div>}
-                {pending && <div className="border-t border-[#efe7d6] bg-[#fdfbf7] px-4 py-3"><RegistrationActions id={e.id} name={e.fullName} compact /></div>}
+                {pending && <div className="border-t border-[#efe7d6] bg-[#fdfbf7] px-4 py-3"><RegistrationActions id={e.id} name={e.fullName} identityMissing={e.identityMissing} compact /></div>}
               </article>
             );
           })}
@@ -104,7 +105,7 @@ export default async function Employees({ params, searchParams }) {
   );
 }
 
-// A link for the Super Admin, a plain block for everyone else.
+// A link for the admins, a plain block for everyone else.
 function Card({ href, className, children }) {
   return href ? <Link href={href} className={className}>{children}</Link> : <div className={className}>{children}</div>;
 }

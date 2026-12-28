@@ -12,6 +12,7 @@ import Timeline from "@/components/Timeline";
 import { DocumentList, Uploader } from "@/components/Documents";
 import ReferralActions from "@/components/ReferralActions";
 import ReferralForm from "@/components/ReferralForm";
+import { PersonPhoto } from "@/components/Identity";
 import PatientCancel from "@/components/PatientCancel";
 import { patientMasters } from "@/lib/patient-masters";
 import { fmtDate, fmtDateTime, ageFrom, patientOf, fmtRupees } from "@/lib/format";
@@ -96,6 +97,7 @@ export default async function ReferralPage({ params }) {
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <Section title="Patient" actions={who.relation !== "Self" ? <Badge tone="amber">Family member · {who.relation}</Badge> : <Badge tone="teal">Employee (self)</Badge>}>
+            {(role === "HOSPITAL_USER" || seesProfiles(me)) && <div className="float-right ml-4"><PersonPhoto referralId={r.id} name={who.name} className="h-20 w-20" /></div>}
             <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
               <Field label="Patient name">{who.name}</Field>
               <Field label="Relation">{who.relation}</Field>
