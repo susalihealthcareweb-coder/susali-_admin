@@ -21,6 +21,7 @@ export default function QueueActions({ id, href, disabled, declined, contact }) 
   const [remarks, setRemarks] = useState("");
   const [done, setDone] = useState(null);
   const [options, setOptions] = useState(null);
+  const [hospitalNote, setHospitalNote] = useState("");
   const [hospitalId, setHospitalId] = useState("");
   const [called, setCalled] = useState(false);
   const [callNote, setCallNote] = useState("");
@@ -30,8 +31,9 @@ export default function QueueActions({ id, href, disabled, declined, contact }) 
     try {
       const r = await api(`/api/referrals/${id}/suggestions`);
       setOptions(r.rows);
+      setHospitalNote(r.note || "");
       setHospitalId(r.rows.find((x) => x.suggested)?.id || "");
-    } catch (e) { setOptions([]); }
+    } catch (e) { setOptions([]); setHospitalNote(e.message); }
   };
   const chosen = options?.find((x) => x.id === hospitalId);
 
@@ -66,6 +68,7 @@ export default function QueueActions({ id, href, disabled, declined, contact }) 
             {options.map((x) => <option key={x.id} value={x.id}>{x.suggested ? "★ Suggested · " : ""}{x.name}, {x.city}{x.offersDepartment ? "" : " (department not listed)"}{x.declinedBefore ? " (declined)" : ""} · {x.openReferrals} open</option>)}
           </select>
         )}
+        {hospitalNote && <p className={`mt-1 text-xs ${options?.length ? "text-slate-500" : "text-amber-700"}`}>{hospitalNote}</p>}
         {chosen?.suggested && <p className="mt-1 text-xs text-brand-700">★ Offers this department{chosen.sameCity ? ", same city as the company" : ""}, {chosen.openReferrals} open referrals.</p>}
         <label className="label mt-4">Notes for the hospital (optional)</label>
         <textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />

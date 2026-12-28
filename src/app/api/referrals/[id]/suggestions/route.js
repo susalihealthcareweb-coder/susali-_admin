@@ -7,5 +7,5 @@ import { suggestHospitals } from "@/lib/hospital-suggest";
 export const GET = route(async (req, { id }) => {
   const me = await requireApi(["SUPER_ADMIN", "SUDO_ADMIN", "SUPPORT"]);
   const r = await getScopedReferral(me, id);
-  return ok({ rows: await suggestHospitals(r) });
+  return ok(await suggestHospitals(r));
 });

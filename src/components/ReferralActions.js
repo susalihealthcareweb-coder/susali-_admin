@@ -9,7 +9,7 @@ import { STATUS, REJECT_REASONS, DECLINE_REASONS, VERIFIER_ROLES } from "@/lib/c
 import { toInputDate } from "@/lib/format";
 
 // The action panel on a referral: what this person may do at this status.
-export default function ReferralActions({ role, me, referral: r, hospitals, departments, verifiers, base }) {
+export default function ReferralActions({ role, me, referral: r, hospitals, hospitalNote, departments, verifiers, base }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState(null);
@@ -37,7 +37,7 @@ export default function ReferralActions({ role, me, referral: r, hospitals, depa
       blocks.push(<p key="declined" className="rounded-lg bg-orange-50 px-3 py-2 text-sm text-orange-800">The hospital declined. Choose another hospital below (the one that declined is listed last) and accept to send it again.</p>);
     }
     if (canDecide) {
-      blocks.push(<ForwardForm key="fwd" r={r} hospitals={hospitals} departments={departments} busy={busy} onSubmit={(d) => act("forward", d, "Verified and forwarded")} />);
+      blocks.push(<ForwardForm key="fwd" r={r} hospitals={hospitals} hospitalNote={hospitalNote} departments={departments} busy={busy} onSubmit={(d) => act("forward", d, "Verified and forwarded")} />);
       blocks.push(
         <div key="decide" className="grid grid-cols-2 gap-2">
           <button className="btn-danger" disabled={busy} onClick={() => setDialog("reject")}>Reject</button>
@@ -106,7 +106,7 @@ export default function ReferralActions({ role, me, referral: r, hospitals, depa
       <ReasonDialog open={dialog === "reject"} title="Reject referral" reasons={REJECT_REASONS} requireRemarks onClose={() => setDialog(null)} busy={busy} danger submitLabel="Reject" onSubmit={(d) => act("reject", d, "Referral rejected")} />
       <ReasonDialog open={dialog === "decline"} title="Decline referral" reasons={DECLINE_REASONS} onClose={() => setDialog(null)} busy={busy} danger submitLabel="Decline" note="The referral goes back to the Verification Queue so it can be sent to another hospital." onSubmit={(d) => act("decline", d, "Referral declined")} />
       <Dialog open={dialog === "change"} onClose={() => setDialog(null)} title="Change hospital">
-        {dialog === "change" && <ForwardForm change r={r} hospitals={hospitals} departments={departments} busy={busy} onSubmit={(d) => act("change-hospital", d, "Hospital changed")} />}
+        {dialog === "change" && <ForwardForm change r={r} hospitals={hospitals} hospitalNote={hospitalNote} departments={departments} busy={busy} onSubmit={(d) => act("change-hospital", d, "Hospital changed")} />}
       </Dialog>
       <TextDialog open={dialog === "cancel"} title="Cancel referral" label="Reason" field="reason" min={0} onClose={() => setDialog(null)} busy={busy} danger submitLabel="Cancel referral" onSubmit={(d) => act("cancel", d, "Referral cancelled")} />
       <TextDialog open={dialog === "reopen"} title="Reopen referral" label="Reason for reopening" field="remarks" min={3} onClose={() => setDialog(null)} busy={busy} submitLabel="Reopen" onSubmit={(d) => act("reopen", d, "Referral reopened")} />
@@ -120,12 +120,12 @@ export default function ReferralActions({ role, me, referral: r, hospitals, depa
 
 // Also used in "change" mode: sends a forwarded or accepted referral to a
 // different hospital, with a required reason.
-function ForwardForm({ r, hospitals: all, departments, busy, onSubmit, change = false }) {
+function ForwardForm({ r, hospitals: all, hospitalNote, departments, busy, onSubmit, change = false }) {
   // `hospitals` arrive ranked; the first one marked `suggested` is SUSALI's pick.
   const hospitals = change ? all.filter((x) => x.id !== r.hospitalId) : all;
   const suggested = hospitals.find((h) => h.suggested);
   const [departmentId, setDepartmentId] = useState(r.departmentId || "");
-  const [hospitalId, setHospitalId] = useState(change ? suggested?.id || "" : r.hospitalId || suggested?.id || "");
+  const [hospitalId, setHospitalId] = useState((!change && hospitals.find((x) => x.id === r.hospitalId)?.id) || suggested?.id || "");
   const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
   const [called, setCalled] = useState(false);
@@ -159,6 +159,7 @@ function ForwardForm({ r, hospitals: all, departments, busy, onSubmit, change = 
             </option>
           ))}
         </select></label>
+        {hospitalNote && <p className={`mt-1 text-xs ${hospitals.length ? "text-slate-500" : "text-amber-700"}`}>{hospitalNote}</p>}
         {suggested && <p className="mt-1 text-xs text-brand-700">★ SUSALI suggests <b>{suggested.name}</b>: offers this department{suggested.sameCity ? ", same city as the company" : ""}, {suggested.openReferrals} open referrals.</p>}
         {h && !h.offersDepartment && <p className="mt-1 text-xs text-amber-700">This hospital does not list the selected department.</p>}
       </div>

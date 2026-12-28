@@ -113,6 +113,8 @@ export const masterSchemas = {
     phone: z.string().trim().min(6).max(20),
     email: z.string().trim().toLowerCase().email(),
     departmentIds: z.array(objectId).default([]),
+    dispensaryIds: z.array(objectId).default([]),
+    superintendentHospitalIds: z.array(objectId).default([]),
     isActive: z.boolean().default(true),
   }),
   dispensaries: z.object({

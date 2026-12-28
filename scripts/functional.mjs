@@ -208,6 +208,68 @@ check("the erased employee is signed out and cannot sign in", (await call(rt, "/
   check("Sudo Admin is alerted to the new referral", /New referral/i.test(await inbox(sudo, b)));
 }
 
+// ---------- Hospitals linked to a dispensary and superintendent hospital ----------
+{
+  const tag = rnd().slice(0, 5);
+  const add = async (m, data) => (await call(su, `/api/admin/${m}`, { method: "POST", data })).row;
+  const edit = (m, id, data) => call(su, `/api/admin/${m}/${id}`, { method: "PATCH", data });
+  const post = (t, id, a, data = {}) => call(t, `/api/referrals/${id}/${a}`, { method: "POST", data });
+  const depts = (await call(su, "/api/admin/departments")).rows;
+  const disp = await add("dispensaries", { name: `QA Dispensary ${tag}` });
+  const sup = await add("superintendent-hospitals", { name: `QA Superintendent ${tag}` });
+  const sup2 = await add("superintendent-hospitals", { name: `QA Superintendent B ${tag}` });
+  const base = { address: "1 Test Road", city: "Hyderabad", state: "Telangana", pincode: "500001", phone: "0401234567", email: "qa@hospital.example", departmentIds: [depts[0].id] };
+  const make = (n, links) => add("hospitals", { ...base, name: `QA Hospital ${n} ${tag}`, code: `Q${n}${tag}`, ...links });
+  const both = await make("A", { dispensaryIds: [disp.id], superintendentHospitalIds: [sup.id] });
+  const onlyDisp = await make("B", { dispensaryIds: [disp.id], superintendentHospitalIds: [sup2.id] });
+  const none = await make("C", {});
+  const raise = async (extra) => {
+    const d = await call(pt, "/api/referrals", { method: "POST", data: { referralLetterNo: `QA/LNK/${rnd().slice(0, 6)}`, departmentId: depts[0].id, ...extra } });
+    await post(pt, d.referral?.id, "submit");
+    return d.referral?.id;
+  };
+  const list = async (id) => { const x = await call(sp, `/api/referrals/${id}/suggestions`); return { ids: (x.rows || []).map((h) => h.id), note: x.note }; };
+  const send = (id, h, extra = {}) => post(sp, id, "forward", { hospitalId: h.id, departmentId: depts[0].id, patientContacted: true, ...extra });
+
+  const a = await raise({ dispensaryId: disp.id, superintendentHospitalId: sup.id });
+  let l = await list(a);
+  check("only the hospital linked to both is listed", l.ids.length === 1 && l.ids[0] === both.id, l);
+  check("sending to a hospital linked to only one is refused", (await send(a, onlyDisp)).status === 400);
+  check("sending to an unlinked hospital is refused", (await send(a, none)).status === 400);
+  check("sending to the linked hospital works", (await send(a, both)).referral?.status === "FORWARDED");
+  check("changing to an unlinked hospital is refused", (await post(sp, a, "change-hospital", { hospitalId: none.id, reason: "QA test", patientContacted: true })).status === 400);
+  await post(sp, a, "cancel", { reason: "QA" });
+
+  const b = await raise({ dispensaryId: disp.id });
+  l = await list(b);
+  check("with only a dispensary, its linked hospitals are listed", l.ids.length === 2 && l.ids.includes(both.id) && l.ids.includes(onlyDisp.id), l);
+
+  await edit("hospitals", both.id, { isActive: false });
+  const off = (await call(su, "/api/admin/hospitals")).rows.find((h) => h.id === both.id);
+  check("deactivating a hospital keeps its departments and links", off.isActive === false && off.departmentIds.length === 1 && off.dispensaryIds.length === 1 && off.superintendentHospitalIds.length === 1, off);
+  await edit("hospitals", both.id, { city: "Secunderabad" });
+  check("editing an inactive hospital does not reactivate it", (await call(su, "/api/admin/hospitals")).rows.find((h) => h.id === both.id).isActive === false);
+  await edit("hospitals", onlyDisp.id, { isActive: false });
+  l = await list(b);
+  check("a dispensary with no linked hospital shows all, with a note", l.ids.includes(none.id) && l.ids.length > 1 && /yet, so all hospitals/.test(l.note), l);
+  await edit("hospitals", both.id, { isActive: true, superintendentHospitalIds: [] });
+  await edit("hospitals", onlyDisp.id, { isActive: true, dispensaryIds: [], superintendentHospitalIds: [sup.id] });
+  const c = await raise({ dispensaryId: disp.id, superintendentHospitalId: sup.id });
+  l = await list(c);
+  check("no hospital linked to both gives an empty list that says why", l.ids.length === 0 && /linked to both/.test(l.note), l);
+
+  const gone = await call(su, `/api/admin/superintendent-hospitals/${sup2.id}`, { method: "DELETE" });
+  check("an unused superintendent hospital can be deleted", gone.ok === true, gone);
+
+  const mgr = await call(su, "/api/admin/users", { method: "POST", data: { name: "QA Manager", email: `qa-cm-${tag}@susali.test`, mobile: newMobile(), role: "CLUSTER_MANAGER", password: "QaTest@123", clusterIds: [(await call(su, "/api/admin/clusters")).rows[0].id] } });
+  const offUser = await call(su, `/api/admin/users/${mgr.user?.id}`, { method: "PATCH", data: { isActive: false } });
+  check("deactivating a Cluster Manager keeps their clusters", offUser.user?.isActive === false && offUser.user?.clusterIds.length === 1, offUser);
+
+  for (const id of [b, c]) await post(sp, id, "cancel", { reason: "QA" });
+  for (const h of [both, onlyDisp, none]) await edit("hospitals", h.id, { isActive: false });
+  for (const [m, x] of [["dispensaries", disp], ["superintendent-hospitals", sup]]) await edit(m, x.id, { isActive: false });
+}
+
 // ---------- Forgot password (staff) ----------
 {
   const em = `qa-reset-${rnd()}@susali.test`;

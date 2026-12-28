@@ -42,9 +42,9 @@ export default async function ReferralPage({ params }) {
     : [null, []];
   const settings = await getSettings();
 
-  const [hospitals, departments, verifiers, duplicates] = await Promise.all([
-    // Ranked by SUSALI's suggestion: offers the department, same city, lightest load.
-    isVerifier ? suggestHospitals(r) : [],
+  const [{ rows: hospitals, note: hospitalNote }, departments, verifiers, duplicates] = await Promise.all([
+    // Linked to the dispensary and superintendent hospital, ranked by SUSALI's suggestion: offers the department, same city, lightest load.
+    isVerifier ? suggestHospitals(r) : { rows: [], note: "" },
     isVerifier ? prisma.department.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : [],
     ["SUPER_ADMIN", "SUDO_ADMIN"].includes(role) ? prisma.user.findMany({ where: { isActive: true, role: { in: VERIFIER_ROLES } }, select: { id: true, name: true }, orderBy: { name: "asc" } }) : [],
     // Same person, same department, still open. Without a department there is nothing to compare.
@@ -176,6 +176,7 @@ export default async function ReferralPage({ params }) {
             me={{ id: me.id }}
             referral={JSON.parse(JSON.stringify({ id: r.id, referralNo: r.referralNo, status: r.status, lockedById: r.lockedById, hospitalId: r.hospitalId, hospital: r.hospital ? { name: r.hospital.name } : null, departmentId: r.departmentId, visitType: r.visitType, treatingDoctor: r.treatingDoctor, admissionDate: r.admissionDate, treatmentNotes: r.treatmentNotes, hasPrescription: medical.some((d) => d.category === "PRESCRIPTION"), contact: { name: r.patientName || emp.fullName, relation: r.patientRelation || "Self", mobile: r.familyMember?.mobile || null, holderName: emp.fullName, holderMobile: emp.mobile } }))}
             hospitals={hospitals}
+            hospitalNote={hospitalNote}
             departments={departments}
             verifiers={verifiers}
             base={base}

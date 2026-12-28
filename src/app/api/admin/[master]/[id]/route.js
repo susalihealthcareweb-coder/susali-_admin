@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { route, body, ok, ApiError } from "@/lib/api";
+import { route, patchBody, ok, ApiError } from "@/lib/api";
 import { requireApi } from "@/lib/session";
 import { isObjectId } from "@/lib/scope";
 import { masterSchemas, modelFor } from "@/lib/validators";
@@ -11,7 +11,7 @@ export const PATCH = route(async (req, { master, id }) => {
   if (!isObjectId(id)) throw new ApiError(404, "Not found.");
   const before = await prisma[model].findUnique({ where: { id } });
   if (!before) throw new ApiError(404, "Not found.");
-  const data = await body(req, masterSchemas[master].partial());
+  const data = await patchBody(req, masterSchemas[master]);
   if (me.role === "SUDO_ADMIN" && "isActive" in data && data.isActive !== undefined && data.isActive !== before.isActive) {
     throw new ApiError(403, "Only the Super Admin can deactivate or reactivate.");
   }
@@ -36,9 +36,11 @@ export const DELETE = route(async (req, { master, id }) => {
   const before = await prisma[model].findUnique({ where: { id } });
   if (!before) throw new ApiError(404, "Not found.");
   if (await IN_USE[model](id)) throw new ApiError(409, "This is already used by companies, users or referrals. Deactivate it instead.");
-  if (model === "department") {
-    const hs = await prisma.hospital.findMany({ where: { departmentIds: { has: id } } });
-    for (const h of hs) await prisma.hospital.update({ where: { id: h.id }, data: { departmentIds: { set: h.departmentIds.filter((d) => d !== id) } } });
+  // Hospitals keep lists of these: take the deleted one out.
+  const list = { department: "departmentIds", dispensary: "dispensaryIds", superintendentHospital: "superintendentHospitalIds" }[model];
+  if (list) {
+    const hs = await prisma.hospital.findMany({ where: { [list]: { has: id } } });
+    for (const h of hs) await prisma.hospital.update({ where: { id: h.id }, data: { [list]: { set: h[list].filter((d) => d !== id) } } });
   }
   await prisma[model].delete({ where: { id } });
   await audit({ actor: me, action: "DELETE", entity: model, entityId: id, before, req });

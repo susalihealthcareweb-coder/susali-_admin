@@ -5,8 +5,6 @@ generator client {
   provider = "prisma-client-js"
 }
 
-
-
 datasource db {
   provider = "mongodb"
   url      = env("DATABASE_URL")
@@ -52,7 +50,6 @@ enum DocCategory {
   BILL // Added: hospital bill / invoice, with an amount
   OTHER
 }
-
 
 enum Channel {
   WHATSAPP
@@ -229,20 +226,23 @@ model SuperintendentHospital {
 }
 
 model Hospital {
-  id            String     @id @default(auto()) @map("_id") @db.ObjectId
-  name          String
-  code          String     @unique
-  address       String
-  city          String
-  state         String
-  pincode       String
-  phone         String
-  email         String
-  departmentIds String[]   @db.ObjectId
-  isActive      Boolean    @default(true)
-  users         User[]
-  referrals     Referral[]
-  createdAt     DateTime   @default(now())
+  id                        String     @id @default(auto()) @map("_id") @db.ObjectId
+  name                      String
+  code                      String     @unique
+  address                   String
+  city                      String
+  state                     String
+  pincode                   String
+  phone                     String
+  email                     String
+  departmentIds             String[]   @db.ObjectId
+  // Added: which dispensaries and superintendent hospitals send patients here.
+  dispensaryIds             String[]   @db.ObjectId
+  superintendentHospitalIds String[]   @db.ObjectId
+  isActive                  Boolean    @default(true)
+  users                     User[]
+  referrals                 Referral[]
+  createdAt                 DateTime   @default(now())
 }
 
 model Department {

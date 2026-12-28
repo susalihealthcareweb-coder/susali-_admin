@@ -12,6 +12,7 @@ import { REQUIRED_FOR_SUBMIT, v } from "@/lib/validators";
 import { PATIENT_CANCELLABLE, STAFF_CANCELLABLE, HOSPITAL_CHANGEABLE } from "@/lib/referral-flow";
 import { VERIFIER_ROLES, ADMIN_ROLES, REJECT_REASONS, DECLINE_REASONS, STATUS } from "@/lib/constants";
 import { beneficiaryFields, patientSnapshot } from "@/lib/family";
+import { assertLinkedHospital } from "@/lib/hospital-suggest";
 import { patientSideEmployee, isRaiser } from "@/lib/referral-owner";
 
 // One handler per status action, all under /api/referrals/:id/<action>.
@@ -70,6 +71,7 @@ const ACTIONS = {
     if (!departmentId) throw new ApiError(400, "Choose the department.");
     const hospital = await prisma.hospital.findUnique({ where: { id: hospitalId } });
     if (!hospital?.isActive) throw new ApiError(400, "Choose an active hospital.");
+    await assertLinkedHospital(r, hospital);
     const changed = !r.hospitalId ? "" : hospitalId !== r.hospitalId ? ` (hospital changed to ${hospital.name})` : "";
     const updated = await changeStatus({
       referral: r, to: "FORWARDED", me, req,
@@ -98,6 +100,7 @@ const ACTIONS = {
       r.hospitalId ? prisma.hospital.findUnique({ where: { id: r.hospitalId }, select: { name: true } }) : null,
     ]);
     if (!hospital?.isActive) throw new ApiError(400, "Choose an active hospital.");
+    await assertLinkedHospital(r, hospital);
     const departmentId = d.departmentId || r.departmentId;
     const updated = await changeStatus({
       referral: r, to: "FORWARDED", me, req, action: "CHANGE_HOSPITAL",

@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { route, body, ok, ApiError } from "@/lib/api";
+import { route, patchBody, ok, ApiError } from "@/lib/api";
 import { requireApi } from "@/lib/session";
 import { isObjectId } from "@/lib/scope";
 import { staffUserSchema } from "@/lib/validators";
@@ -13,7 +13,7 @@ export const PATCH = route(async (req, { id }) => {
   const before = await prisma.user.findUnique({ where: { id }, select: SAFE_USER });
   if (!before) throw new ApiError(404, "User not found.");
   assertCanManage(me, before.role);
-  const data = await body(req, staffUserSchema.partial());
+  const data = await patchBody(req, staffUserSchema);
   if (me.role === "SUDO_ADMIN" && "isActive" in data && data.isActive !== undefined && data.isActive !== before.isActive) {
     throw new ApiError(403, "Only the Super Admin can deactivate or reactivate.");
   }

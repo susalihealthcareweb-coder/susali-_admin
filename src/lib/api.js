@@ -1,5 +1,5 @@
 import { NextResponse, after } from "next/server";
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
 
 export class ApiError extends Error {
   constructor(status, message, details) {
@@ -85,6 +85,14 @@ export async function body(req, schema) {
     throw new ApiError(400, "Request body must be JSON.");
   }
   return schema.parse(data);
+}
+
+// For partial edits: keeps only the fields that were sent. Zod fills defaults in
+// even on .partial(), which would reset lists and switches nobody touched.
+export async function patchBody(req, schema) {
+  const sent = await body(req, z.record(z.string(), z.unknown()));
+  const data = schema.partial().parse(sent);
+  return Object.fromEntries(Object.entries(data).filter(([k]) => k in sent));
 }
 
 export function pageParams(url, size = 20) {

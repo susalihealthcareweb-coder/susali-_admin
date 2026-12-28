@@ -13,7 +13,9 @@ const CONFIG = {
       { key: "name", label: "Name", required: true }, { key: "code", label: "Code", required: true }, { key: "city", label: "City", required: true },
       { key: "address", label: "Address", required: true, hideInTable: true, full: true }, { key: "state", label: "State", required: true, hideInTable: true },
       { key: "pincode", label: "PIN code", required: true, hideInTable: true }, { key: "phone", label: "Phone", required: true },
-      { key: "email", label: "Official email", required: true, type: "email" }, { key: "departmentIds", label: "Departments", type: "multi" },
+      { key: "email", label: "Official email", required: true, type: "email" }, { key: "departmentIds", label: "Departments", type: "multi", options: "departments" },
+      { key: "dispensaryIds", label: "Linked dispensaries", type: "multi", options: "dispensaries" },
+      { key: "superintendentHospitalIds", label: "Linked superintendent hospitals", type: "multi", options: "superintendents" },
     ],
   },
   dispensaries: { title: "Dispensaries", fields: [{ key: "name", label: "Name", required: true }, { key: "address", label: "Address" }, { key: "city", label: "City" }] },
@@ -26,14 +28,15 @@ export default async function MasterPage({ params }) {
   const { type } = await params;
   const cfg = CONFIG[type];
   if (!cfg) notFound();
-  const [rows, departments] = await Promise.all([
+  const pick = { orderBy: { name: "asc" }, select: { id: true, name: true } };
+  const [rows, departments, dispensaries, superintendents] = await Promise.all([
     prisma[MASTER_MODELS[type]].findMany({ orderBy: { name: "asc" } }),
-    type === "hospitals" ? prisma.department.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }) : [],
+    ...(type === "hospitals" ? [prisma.department.findMany(pick), prisma.dispensary.findMany(pick), prisma.superintendentHospital.findMany(pick)] : [[], [], []]),
   ]);
   return (
     <>
       <PageHeader title={cfg.title} back={{ href: `${base}/masters`, label: "Masters" }} />
-      <MasterManager type={type} rows={JSON.parse(JSON.stringify(rows))} fields={cfg.fields} departments={departments} canEdit canToggle={role === "SUPER_ADMIN"} canDelete={role === "SUPER_ADMIN"} />
+      <MasterManager type={type} rows={JSON.parse(JSON.stringify(rows))} fields={cfg.fields} options={{ departments, dispensaries, superintendents }} canEdit canToggle={role === "SUPER_ADMIN"} canDelete={role === "SUPER_ADMIN"} />
     </>
   );
 }

@@ -7,7 +7,7 @@ import { Badge } from "./ui";
 import DeleteButton from "./DeleteButton";
 
 // Generic add/edit/deactivate table for master data.
-export default function MasterManager({ type, rows, fields, departments, canEdit, canToggle, canDelete }) {
+export default function MasterManager({ type, rows, fields, options, canEdit, canToggle, canDelete }) {
   const router = useRouter();
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -25,7 +25,7 @@ export default function MasterManager({ type, rows, fields, departments, canEdit
   const toggle = async (r) => {
     if (await run(() => api(`/api/admin/${type}/${r.id}`, { method: "PATCH", data: { isActive: !r.isActive } }), r.isActive ? "Deactivated" : "Activated")) router.refresh();
   };
-  const deptName = (id) => departments?.find((d) => d.id === id)?.name;
+  const nameOf = (f, id) => options?.[f.options]?.find((d) => d.id === id)?.name;
 
   return (
     <>
@@ -38,7 +38,7 @@ export default function MasterManager({ type, rows, fields, departments, canEdit
               <tr key={r.id}>
                 {fields.filter((f) => !f.hideInTable).map((f) => (
                   <td key={f.key} className={f.key === "name" ? "font-medium" : ""}>
-                    {f.type === "multi" ? <span className="text-xs text-slate-600">{(r[f.key] || []).map(deptName).filter(Boolean).join(", ") || "—"}</span> : r[f.key] || "—"}
+                    {f.type === "multi" ? <span className="text-xs text-slate-600">{(r[f.key] || []).map((id) => nameOf(f, id)).filter(Boolean).join(", ") || "—"}</span> : r[f.key] || "—"}
                   </td>
                 ))}
                 {hasActive && <td>{r.isActive ? <Badge tone="green">Active</Badge> : <Badge tone="red">Inactive</Badge>}</td>}
@@ -63,7 +63,7 @@ export default function MasterManager({ type, rows, fields, departments, canEdit
                 <label className="label" htmlFor={`master-${f.key}`} id={`master-${f.key}-label`}>{f.label}{f.required ? " *" : ""}</label>
                 {f.type === "multi" ? (
                   <div role="group" aria-labelledby={`master-${f.key}-label`} className="grid max-h-48 grid-cols-2 gap-1 overflow-y-auto rounded-lg border border-slate-200 p-2 text-sm">
-                    {departments.map((d) => (
+                    {(options?.[f.options] || []).map((d) => (
                       <label key={d.id} className="flex items-center gap-2">
                         <input type="checkbox" checked={editing.v[f.key].includes(d.id)} onChange={(e) => { const on = e.target.checked; setEditing((cur) => ({ ...cur, v: { ...cur.v, [f.key]: on ? [...cur.v[f.key], d.id] : cur.v[f.key].filter((x) => x !== d.id) } })); }} />
                         {d.name}
