@@ -11,7 +11,7 @@ const H2 = ({ children }) => <h2 className="font-display text-2xl font-bold text
 // Terms of use for the SUSALI website and mobile apps (linked from the apps and stores).
 export default function Terms() {
   return (
-    <LegalPage title="Terms and conditions" updated="28 December 2026">
+    <LegalPage title="Terms and conditions" updated="1 January 2027">
       <p>These terms govern your use of the SUSALI website at susalihealthcareservices.in and the SUSALI mobile app for Android and iPhone (together, the &ldquo;Service&rdquo;), provided by <b>{COMPANY.legalName}</b> (&ldquo;SUSALI&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;). By creating an account, signing in or using the Service, you agree to these terms and to our <Link className="link" href="/privacy">Privacy policy</Link>. If you do not agree, do not use the Service.</p>
 
       <H2>1. What SUSALI does</H2>
@@ -29,7 +29,7 @@ export default function Terms() {
       </ul>
 
       <H2>3. Who can use it</H2>
-      <p>Employee accounts are for adults (18 or over) who are employees of a company registered with SUSALI. Your registration may be checked and approved by your employer&apos;s Cluster Manager. You may add family members covered by your employer&apos;s arrangement. If you add a child, you confirm you are their parent or lawful guardian; if you add another adult, you confirm they have agreed. Staff and hospital accounts are created by SUSALI for authorised people only.</p>
+      <p>Employee accounts are for adults (18 or over) who are employees of a company registered with SUSALI. Your registration may be checked and approved by your Cluster Manager. You may add family members covered by your employer&apos;s arrangement. If you add a child, you confirm you are their parent or lawful guardian; if you add another adult, you confirm they have agreed. Staff and hospital accounts are created by SUSALI for authorised people only.</p>
 
       <H2>4. Your account</H2>
       <ul className="list-disc space-y-1 pl-6">
@@ -64,7 +64,7 @@ export default function Terms() {
       <p>To the extent the law allows, SUSALI is not liable for medical outcomes, for decisions or acts of hospitals, doctors or employers, for indirect or consequential losses, or for losses caused by information you gave that was wrong or incomplete. Nothing in these terms limits any liability that cannot be limited under Indian law.</p>
 
       <H2>11. Closing your account</H2>
-      <p>You can stop using the Service and ask us to delete your account at any time; see <Link className="link" href="/account-deletion">how to delete your account</Link>. Records we must keep by law are kept as described in the Privacy policy.</p>
+      <p>You can stop using the Service and ask us to delete your account at any time; see <Link className="link" href="/account-deletion">how to delete your account</Link>. Some referral records are kept after that, as described in the Privacy policy.</p>
 
       <H2>12. Changes to these terms</H2>
       <p>We may update these terms. We will change the date at the top and, for significant changes, tell you in the app or by message. Continuing to use the Service after a change means you accept the updated terms.</p>

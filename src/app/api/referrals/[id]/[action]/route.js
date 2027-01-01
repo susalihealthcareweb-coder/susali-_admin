@@ -2,7 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { route, body, ok, ApiError } from "@/lib/api";
 import { requireApi } from "@/lib/session";
-import { referralEmployeeView } from "@/lib/employee-view";
+import { referralView, referralEmployeeView } from "@/lib/employee-view";
 import { getScopedReferral } from "@/lib/scope";
 import { changeStatus } from "@/lib/referral-actions";
 import { notify } from "@/lib/notify";
@@ -299,5 +299,5 @@ export const POST = route(async (req, { id, action }) => {
     input = await body(req, z.any()).catch(() => ({}));
   }
   const result = await fn(me, r, req, input || {});
-  return ok({ referral: result?.employee ? { ...result, employee: referralEmployeeView(me, result.employee) } : result });
+  return ok({ referral: referralView(me, result?.employee ? { ...result, employee: referralEmployeeView(me, result.employee) } : result) });
 });

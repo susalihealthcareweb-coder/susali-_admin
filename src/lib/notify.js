@@ -106,6 +106,7 @@ export const EVENTS = {
     template: "susali_treatment_started",
     title: (c) => `Treatment started for ${c.no}`,
     body: (c) => `${c.hospital} started treatment (${c.visitType}) for referral ${c.no}, ${c.name}.`,
+    cmBody: (c) => `${c.hospital} started treatment for referral ${c.no}, ${c.name}.`,
     patientBody: (c) => `Your treatment (${c.visitType}) has started at ${c.hospital} for referral ${c.no}. Your reports will be shared in the app when it is complete.`,
     vars: (c) => [c.name, c.no, c.hospital, c.visitType, c.link],
   },
@@ -116,6 +117,7 @@ export const EVENTS = {
     template: "susali_referral_cancelled",
     title: (c) => `Referral ${c.no} cancelled`,
     body: (c) => `Referral ${c.no} for ${c.name} was cancelled. Reason: ${c.reason}.`,
+    cmBody: (c) => `Referral ${c.no} for ${c.name} was cancelled.`,
     patientBody: (c) => `Your referral ${c.no} was cancelled. Reason: ${c.reason}. Contact SUSALI if this is a mistake.`,
     vars: (c) => [c.name, c.no, c.reason, c.link],
   },
@@ -263,7 +265,7 @@ export async function notifyNow(event, { referral, employee, extra } = {}) {
     }
     if (group === "hospital" && extra?.skipHospital) continue;
     const users = people[gi];
-    const body = group === "hospital" && def.hospitalBody ? def.hospitalBody(c) : def.body(c);
+    const body = group === "hospital" && def.hospitalBody ? def.hospitalBody(c) : group === "cm" && def.cmBody ? def.cmBody(c) : def.body(c);
     const title = def.title(c);
     for (const u of users) {
       for (const ch of channels) {
@@ -276,7 +278,7 @@ export async function notifyNow(event, { referral, employee, extra } = {}) {
           recipient: ch === E ? u.email : ch === W ? u.mobile : u.id,
           title: overrides.emailSubject && ch === E ? fill(overrides.emailSubject, c) : title,
           body,
-          payload: { vars: def.vars({ ...c, link }), link },
+          payload: { vars: group === "cm" && def.cmBody ? [] : def.vars({ ...c, link }), link },
           status: ch === A ? "SENT" : "QUEUED",
         });
       }

@@ -168,6 +168,17 @@ check("signed link serves the file", await file.text(), (t) => t === "%PDF-1.4 r
 await cm.staffLogin("cm@susali.in");
 r = await cm.req(`/api/referrals/${id}`);
 check("CM sees status", r, (x) => x.status === 200 && x.data.referral.status === "COMPLETED");
+{
+  const x = r.data.referral, text = JSON.stringify(x);
+  const hidden = ["diagnosis", "treatmentNotes", "treatingDoctor", "verifierNotes", "patientSnapshot", "departmentId", "department", "referralLetterNo", "billTotal", "admissionDate", "visitType"].filter((k) => k in x);
+  check("CM gets no medical or personal details in a referral", { status: 200, data: { hidden, mobile: x.employee?.mobile, leak: /9010561998|Chest pain|dateOfBirth|bloodGroup|@/.test(text), hospital: x.hospital?.name } }, (y) => !y.data.hidden.length && !y.data.mobile && !y.data.leak && y.data.hospital);
+  check("CM timeline has no remarks", { status: 200, data: x.history }, (y) => y.data.length > 0 && y.data.every((h) => !h.remarks));
+  const list = await cm.req("/api/referrals");
+  check("CM referral list has no medical or personal details", list, (y) => y.data.rows.length > 0 && !/diagnosis|treatmentNotes|patientSnapshot|dateOfBirth|bloodGroup|"mobile"|billTotal/.test(JSON.stringify(y.data.rows)));
+  check("CM cannot look people up by mobile", await cm.req("/api/referrals?q=9010561998"), (y) => y.data.rows.length === 0);
+  const full = await admin.req(`/api/referrals/${id}`);
+  check("admins still get the diagnosis and mobile", full, (y) => y.data.referral.diagnosis && y.data.referral.employee.mobile);
+}
 check("CM sees no documents", r, (x) => x.data.referral.documents.length === 0);
 check("CM cannot open medical file", await cm.req(`/api/documents/${rx.id}/url`), is(403));
 check("CM cannot verify", await cm.req(`/api/referrals/${id}/close`, { method: "POST", json: {} }), is(403));

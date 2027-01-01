@@ -17,7 +17,9 @@ export async function eraseEmployee(id) {
     },
   });
   await deleteIdentities({ employeeId: id });
-  await prisma.familyMember.updateMany({ where: { employeeId: id }, data: { fullName: "Erased family member", mobile: null, isActive: false } });
+  for (const m of await prisma.familyMember.findMany({ where: { employeeId: id }, select: { id: true, dateOfBirth: true } })) {
+    await prisma.familyMember.update({ where: { id: m.id }, data: { fullName: "Erased family member", mobile: null, bloodGroup: null, dateOfBirth: new Date(Date.UTC(new Date(m.dateOfBirth).getUTCFullYear(), 0, 1)), isActive: false } });
+  }
   const refs = await prisma.referral.findMany({ where: { employeeId: id }, select: { id: true, patientSnapshot: true, patientRelation: true } });
   for (const r of refs) {
     const s = r.patientSnapshot || {};

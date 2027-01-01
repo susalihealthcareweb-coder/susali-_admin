@@ -8,6 +8,7 @@ import { nextDraftNo } from "@/lib/counter";
 import { audit } from "@/lib/audit";
 import { assertIdentityComplete } from "@/lib/identity";
 import { beneficiaryFields } from "@/lib/family";
+import { referralView } from "@/lib/employee-view";
 
 export const GET = route(async (req) => {
   const me = await requireApi();
@@ -60,5 +61,5 @@ export const POST = route(async (req) => {
     }),
     audit({ actor: me, action: "CREATE", entity: "Referral", entityId: r.id, req }),
   ]);
-  return ok({ referral: r }, { status: 201 });
+  return ok({ referral: referralView(me, r) }, { status: 201 });
 });

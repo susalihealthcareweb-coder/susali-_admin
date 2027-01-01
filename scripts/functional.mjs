@@ -137,7 +137,7 @@ check("removed member no longer listed", !((await call(cm, `/api/employees/${fou
     check(`${who} cannot look an employee up by mobile`, (await call(t, `/api/employees?q=${goodMobile}`)).rows?.length === 0);
     const refs = (await call(t, "/api/referrals")).rows || [];
     const ref = refs[0] && (await call(t, `/api/referrals/${refs[0].id}`)).referral;
-    check(`${who} still gets the name and number inside a referral, nothing more`, ref?.employee?.fullName && ref.employee.mobile && !leaks(ref.employee).length && !leaks(ref.familyMember).length, ref?.employee);
+    check(who === "Support" ? "Support still gets the name and number inside a referral, nothing more" : "Cluster Manager gets the name but no number inside a referral", ref?.employee?.fullName && Boolean(ref.employee.mobile) === (who === "Support") && !leaks(ref.employee).length && !leaks(ref.familyMember).length, ref?.employee);
   }
   for (const [who, t] of [["Support", sp], ["Cluster Manager", cm]]) check(`${who} cannot read the audit log`, (await call(t, "/api/admin/audit-logs")).status === 403);
 }
@@ -204,7 +204,16 @@ r = await call(rt, "/api/me/delete-request", { method: "POST", data: { reason: "
 check("employee asks for their account to be deleted", r.status === 200 && r.requestedAt, r);
 check("Super Admin is alerted about the deletion request", ((await call(su, "/api/notifications")).rows || []).some((n) => /deletion/i.test(n.title || "")));
 check("Sudo Admin cannot erase employee data", (await call(sudo, `/api/employees/${regId}/erase`, { method: "POST", data: {} })).status === 403);
+await call(su, `/api/employees/${regId}/family`, { method: "POST", data: { fullName: "QA Erase Child", relation: "Son", gender: "Male", dateOfBirth: "2015-08-20", bloodGroup: "O+" } });
 check("Super Admin erases the employee's personal data", (await call(su, `/api/employees/${regId}/erase`, { method: "POST", data: {} })).status === 200);
+{
+  if (!/\/susali_test(\?|$)/.test(process.env.DATABASE_URL || "")) throw new Error("Not the test database");
+  const { PrismaClient } = await import("@prisma/client");
+  const db = new PrismaClient();
+  const kids = await db.familyMember.findMany({ where: { employeeId: regId } });
+  check("erasing also clears family names, birthdays and blood groups", kids.length > 0 && kids.every((k) => k.fullName === "Erased family member" && !k.bloodGroup && !k.mobile && k.dateOfBirth.toISOString().slice(5, 10) === "01-01"), kids);
+  await db.$disconnect();
+}
 check("the erased employee is signed out and cannot sign in", (await call(rt, "/api/me")).status === 401 && !(await patientLogin(regMobile)).token);
 
 // ---------- Change hospital / cancel after forwarding ----------

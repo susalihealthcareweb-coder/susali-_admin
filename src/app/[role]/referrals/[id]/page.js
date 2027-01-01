@@ -3,7 +3,7 @@ import Link from "next/link";
 import { staffPage } from "@/lib/page";
 import { prisma } from "@/lib/prisma";
 import { referralScope } from "@/lib/scope";
-import { seesProfiles } from "@/lib/employee-view";
+import { referralView, seesProfiles } from "@/lib/employee-view";
 import { referralDetail } from "@/lib/referral-queries";
 import { suggestHospitals } from "@/lib/hospital-suggest";
 import { getSettings } from "@/lib/settings";
@@ -27,7 +27,8 @@ export default async function ReferralPage({ params }) {
   if (!/^[a-f0-9]{24}$/.test(id)) notFound();
   const allowed = await prisma.referral.findFirst({ where: { AND: [{ id }, referralScope(me)] }, select: { id: true } });
   if (!allowed) notFound();
-  const r = await referralDetail(id);
+  const r = referralView(me, await referralDetail(id));
+  const limited = role === "CLUSTER_MANAGER";
   const company = await prisma.company.findUnique({ where: { id: r.companyId }, select: { name: true, code: true, cluster: { select: { name: true } } } });
   const snap = r.patientSnapshot || {};
   const emp = r.employee;
@@ -102,8 +103,8 @@ export default async function ReferralPage({ params }) {
             <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
               <Field label="Patient name">{who.name}</Field>
               <Field label="Relation">{who.relation}</Field>
-              <Field label="Age / Gender">{person.age ?? "—"} · {person.gender || "—"}</Field>
-              <Field label="Blood group">{person.bloodGroup}</Field>
+              {!limited && <Field label="Age / Gender">{person.age ?? "—"} · {person.gender || "—"}</Field>}
+              {!limited && <Field label="Blood group">{person.bloodGroup}</Field>}
               {fm?.mobile && <Field label="Patient mobile">{fm.mobile}</Field>}
             </dl>
             <div className="mt-4 border-t border-[#efe7d6] pt-4">
@@ -112,7 +113,7 @@ export default async function ReferralPage({ params }) {
                 <Field label="Employee">{!seesProfiles(me) ? (snap.name || emp.fullName) : <Link className="link" href={`${base}/employees/${emp.id}`}>{snap.name || emp.fullName}</Link>}</Field>
                 <Field label="Employee ID">{snap.employeeCode || emp.employeeCode}</Field>
                 <Field label="Employee status">{emp.isActive ? <Badge tone="green">Active</Badge> : <Badge tone="red">Inactive</Badge>}</Field>
-                <Field label="Mobile">{snap.mobile || emp.mobile}</Field>
+                {!limited && <Field label="Mobile">{snap.mobile || emp.mobile}</Field>}
                 <Field label="Company">{company?.name} <span className="text-xs text-slate-500">({company?.code})</span></Field>
                 <Field label="Cluster">{company?.cluster?.name}</Field>
               </dl>
@@ -125,13 +126,13 @@ export default async function ReferralPage({ params }) {
               {r.dispensaryVisitDate ? <Field label="Dispensary visit date">{fmtDate(r.dispensaryVisitDate)}</Field> : null}
               {r.superintendentHospital ? <Field label="Superintendent hospital">{r.superintendentHospital?.name}</Field> : null}
               {r.superintendentName ? <Field label="Superintendent / doctor">{r.superintendentName}</Field> : null}
-              <Field label="Referral letter no">{r.referralLetterNo}</Field>
+              {(!limited || raiser) && <Field label="Referral letter no">{r.referralLetterNo}</Field>}
               {r.referralDate ? <Field label="Referral date">{fmtDate(r.referralDate)}</Field> : null}
               <Field label="Hospital">{r.hospital?.name || <span className="text-amber-700">To be assigned by SUSALI</span>}</Field>
-              <Field label="Department">{r.department?.name}</Field>
+              {(!limited || raiser) && <Field label="Department">{r.department?.name}</Field>}
               <Field label="Submitted">{fmtDateTime(r.submittedAt)}</Field>
             </dl>
-            {role !== "CLUSTER_MANAGER" && r.diagnosis && (
+            {r.diagnosis && (
               <div className="mt-4"><Field label="Provisional diagnosis / reason"><span className="whitespace-pre-line">{r.diagnosis}</span></Field></div>
             )}
             {(r.verifierNotes || r.infoRequestNote || r.rejectReason || r.declineReason) && (
@@ -147,7 +148,7 @@ export default async function ReferralPage({ params }) {
                 <Field label="Visit type">{r.visitType === "ADMISSION" ? "Admission" : r.visitType}</Field>
                 <Field label="Treating doctor">{r.treatingDoctor}</Field>
                 {r.admissionDate ? <Field label="Admission date">{fmtDate(r.admissionDate)}</Field> : null}
-                {r.treatmentNotes && role !== "CLUSTER_MANAGER" && <div className="col-span-full"><Field label="Treatment notes"><span className="whitespace-pre-line">{r.treatmentNotes}</span></Field></div>}
+                {r.treatmentNotes && <div className="col-span-full"><Field label="Treatment notes"><span className="whitespace-pre-line">{r.treatmentNotes}</span></Field></div>}
               </dl>
             )}
           </Section>

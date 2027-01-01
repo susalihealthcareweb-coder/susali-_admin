@@ -1,6 +1,7 @@
 import { prisma } from "./prisma";
 import { referralScope } from "./scope";
 import { URGENCY } from "./constants";
+import { referralView } from "./employee-view";
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -22,7 +23,7 @@ export async function referralWhere(me, { status, q, hospitalId, clusterId, comp
     const rx = { contains: term, mode: "insensitive" };
     const [emps, comps] = await Promise.all([
       prisma.employee.findMany({
-        where: { OR: [{ fullName: rx }, { mobile: { contains: term.replace(/\D/g, "") || term } }, { employeeCode: rx }] },
+        where: { OR: [{ fullName: rx }, { employeeCode: rx }, ...(me.role === "CLUSTER_MANAGER" ? [] : [{ mobile: { contains: term.replace(/\D/g, "") || term } }])] },
         select: { id: true },
         take: 500,
       }),
@@ -63,9 +64,7 @@ export async function listReferrals(me, opts = {}, { page = 1, take = 20, orderB
   const companyIds = [...new Set(rows.map((r) => r.companyId))];
   const companies = await prisma.company.findMany({ where: { id: { in: companyIds } }, select: { id: true, name: true } });
   const cmap = Object.fromEntries(companies.map((c) => [c.id, c.name]));
-  // Cluster Managers don't see medical or financial details such as bills.
-  const hideBill = me.role === "CLUSTER_MANAGER";
-  return { rows: rows.map((r) => ({ ...r, companyName: cmap[r.companyId] || "", ...(hideBill ? { billTotal: null } : {}) })), total, page, pages: Math.max(1, Math.ceil(total / take)) };
+  return { rows: rows.map((r) => referralView(me, { ...r, companyName: cmap[r.companyId] || "" })), total, page, pages: Math.max(1, Math.ceil(total / take)) };
 }
 
 // Verification Queue: oldest and most urgent first.

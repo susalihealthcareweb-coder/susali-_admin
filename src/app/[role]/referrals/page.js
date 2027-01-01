@@ -52,7 +52,7 @@ export default async function Referrals({ params, searchParams }) {
       )}
       {!sp.view && !sp.ids && !tab && (
         <form className="card card-pad mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-6" method="get">
-          <div className="lg:col-span-2"><label className="block"><span className="label">Search</span><input className="input" name="q" defaultValue={sp.q} placeholder="Referral no, patient, mobile, employee ID, company" /></label></div>
+          <div className="lg:col-span-2"><label className="block"><span className="label">Search</span><input className="input" name="q" defaultValue={sp.q} placeholder={role === "CLUSTER_MANAGER" ? "Referral no, patient, employee ID, company" : "Referral no, patient, mobile, employee ID, company"} /></label></div>
           <div>
             <label className="block"><span className="label">Status</span>
             <select className="input" name="status" defaultValue={sp.status || ""}>
