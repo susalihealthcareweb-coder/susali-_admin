@@ -88,7 +88,19 @@ const form = new FormData();
 form.append("file", new Blob([csv], { type: "text/csv" }), "employees.csv");
 r = await call(cm, `/api/companies/${cmCo.id}/employees/bulk`, { method: "POST", form });
 check("bulk upload saves the good row and rejects the bad one", r.saved === 1 && r.rejected === 1 && r.errors?.length === 1, r);
-const found = (await call(cm, `/api/employees?q=${code}`)).rows?.[0];
+check("bulk upload explains a bad row in plain words", /^Mobile: /.test(r.errors?.[0]?.error || ""), r.errors);
+{
+  // Columns moved, some left out: values must still land in the right fields.
+  const up = async (text) => { const f = new FormData(); f.append("file", new Blob([text], { type: "text/csv" }), "e.csv"); return call(cm, `/api/companies/${cmCo.id}/employees/bulk`, { method: "POST", form: f }); };
+  const m2 = newMobile();
+  const moved = await up(`Department,mobile,FULL NAME,Date of Birth,Gender,Employee ID\nStores,${m2},QA Moved Columns,1992-05-10,Male,${code}M\nStores,,,1992-05-10,Male,${code}N`);
+  check("bulk upload accepts moved columns", moved.saved === 1 && /Full Name is missing/.test(moved.errors?.[0]?.error) && /Mobile is missing/.test(moved.errors?.[0]?.error), moved);
+  const e = (await call(su, `/api/employees?q=${code}M`)).rows?.[0];
+  check("moved columns land in the right fields", e?.fullName === "QA Moved Columns" && e?.mobile === m2 && e?.department === "Stores" && !e?.email, e);
+  const none = await up("Name,Phone\nA,1");
+  check("bulk upload names the missing headings", none.status === 400 && /Employee ID.*Mobile/.test(none.error), none);
+}
+const found = (await call(cm, `/api/employees?q=${code}`)).rows?.find((x) => x.employeeCode === code);
 check("the uploaded employee can be found", found?.fullName === "QA Bulk Person", found);
 check("Support cannot bulk upload", (await call(sp, `/api/companies/${cmCo.id}/employees/bulk`, { method: "POST", form })).status === 403);
 

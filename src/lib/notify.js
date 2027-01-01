@@ -322,6 +322,7 @@ export function kickQueue() {
 }
 
 const RETRY_MINUTES = [1, 5, 15];
+const SEND_AT_ONCE = 5;
 
 export async function sendOne(n) {
   if (n.channel === "SMS") return msg91SendSms({ to: n.recipient, templateId: n.templateName, variables: n.payload?.vars || [] });
@@ -347,13 +348,13 @@ export async function processQueue(limit = 50) {
     take: limit,
   });
   let sent = 0, failed = 0;
-  for (const n of due) {
+  const deliver = async (n) => {
     // Claim the row so two workers never send the same message.
     const claim = await prisma.notification.updateMany({
       where: { id: n.id, status: "QUEUED", attempts: n.attempts },
       data: { attempts: { increment: 1 }, nextTryAt: new Date(Date.now() + 2 * 60 * 1000) },
     });
-    if (claim.count !== 1) continue;
+    if (claim.count !== 1) return;
     const attempt = n.attempts + 1;
     try {
       const ref = await sendOne(n);
@@ -369,6 +370,9 @@ export async function processQueue(limit = 50) {
       });
       failed++;
     }
-  }
+  };
+  // A few at a time, so a burst of registrations does not delay everyone's alerts.
+  const waiting = [...due];
+  await Promise.all(Array.from({ length: SEND_AT_ONCE }, async () => { while (waiting.length) await deliver(waiting.shift()); }));
   return { processed: due.length, sent, failed };
 }

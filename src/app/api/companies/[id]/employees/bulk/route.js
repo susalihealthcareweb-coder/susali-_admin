@@ -36,6 +36,12 @@ function cellText(v) {
   return String(v);
 }
 
+// Columns are found by their heading, so a moved or deleted column can never put
+// a value in the wrong field. Case, spaces and the hint in brackets do not matter.
+const plain = (s) => String(s || "").replace(/\(.*?\)/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const label = (k) => (EMPLOYEE_COLUMNS.find(([key]) => key === k)?.[1] || k).replace(/ \(.*\)/, "");
+const REQUIRED = ["employeeCode", "fullName", "gender", "dateOfBirth", "mobile"];
+
 // Every row is validated; valid rows are saved and the rest come back as an error report.
 export const POST = route(async (req, { id }) => {
   const me = await requireApi(["SUPER_ADMIN", "SUDO_ADMIN", "CLUSTER_MANAGER"]);
@@ -57,23 +63,28 @@ export const POST = route(async (req, { id }) => {
     table = [];
     ws.eachRow({ includeEmpty: false }, (row) => {
       const vals = [];
-      for (let c = 1; c <= EMPLOYEE_COLUMNS.length; c++) vals.push(cellText(row.getCell(c).value));
+      for (let c = 1; c <= Math.min(60, Math.max(ws.columnCount, EMPLOYEE_COLUMNS.length)); c++) vals.push(cellText(row.getCell(c).value));
       table.push(vals);
     });
   }
   if (table.length < 2) throw new ApiError(400, "The file has no employee rows.");
   if (table.length > 2001) throw new ApiError(400, "Upload at most 2,000 employees at a time.");
 
+  const headings = table[0].map(plain);
+  const columnOf = Object.fromEntries(EMPLOYEE_COLUMNS.map(([k, name]) => [k, headings.indexOf(plain(name))]));
+  const missing = REQUIRED.filter((k) => columnOf[k] < 0);
+  if (missing.length) throw new ApiError(400, `These column headings are missing from the first row: ${missing.map(label).join(", ")}. Use the Excel template.`);
+
   const rows = table.slice(1);
   const errors = [];
   const valid = [];
   const seenMobile = new Set(), seenCode = new Set();
   rows.forEach((vals, i) => {
-    const raw = Object.fromEntries(EMPLOYEE_COLUMNS.map(([k], c) => [k, String(vals[c] ?? "").trim() || undefined]));
+    const raw = Object.fromEntries(EMPLOYEE_COLUMNS.map(([k]) => [k, String(vals[columnOf[k]] ?? "").trim() || undefined]));
     const res = employeeSchema.safeParse(raw);
     const rowNo = i + 2;
     if (!res.success) {
-      errors.push({ row: rowNo, employeeCode: raw.employeeCode || "", error: res.error.issues.map((x) => `${x.path.join(".")}: ${x.message}`).join("; ") });
+      errors.push({ row: rowNo, employeeCode: raw.employeeCode || "", error: res.error.issues.map((x) => (raw[x.path[0]] === undefined ? `${label(x.path[0])} is missing` : `${label(x.path[0])}: ${x.message}`)).join("; ") });
       return;
     }
     if (seenMobile.has(res.data.mobile)) return errors.push({ row: rowNo, employeeCode: raw.employeeCode, error: "Mobile repeated in this file" });

@@ -120,8 +120,9 @@ export function BulkUpload({ companyId }) {
     setBusy(false);
     if (res) { setResult(res); router.refresh(); }
   };
+  // `result` is empty until a file is uploaded, and the React compiler reads what this uses on every render.
   const downloadErrors = () => {
-    const csv = ["Row,Employee ID,Error", ...result.errors.map((e) => [e.row, e.employeeCode, e.error].map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
+    const csv = ["Row,Employee ID,Error", ...(result?.errors || []).map((e) => [e.row, e.employeeCode, e.error].map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     a.download = "employee-upload-errors.csv";
@@ -134,7 +135,7 @@ export function BulkUpload({ companyId }) {
         <ol className="mb-4 list-decimal space-y-1 pl-5 text-sm text-slate-600">
           <li><a className="link" href={`/api/companies/${companyId}/employees/template`}>Download the Excel template</a>.</li>
           <li>Fill one employee per row. Dates as YYYY-MM-DD.</li>
-          <li>Upload the .xlsx or a .csv with the same columns.</li>
+          <li>Upload the .xlsx, or a .csv with the same column headings.</li>
         </ol>
         <label className={`btn-primary cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
           {busy ? "Checking rows…" : "Choose file"}

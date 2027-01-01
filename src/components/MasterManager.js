@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Dialog from "./Dialog";
+import { ask } from "./Confirm";
 import { api, run } from "./api-client";
 import { Badge } from "./ui";
 import DeleteButton from "./DeleteButton";
@@ -23,6 +24,7 @@ export default function MasterManager({ type, rows, fields, options, canEdit, ca
     if (ok) { setEditing(null); router.refresh(); }
   };
   const toggle = async (r) => {
+    if (r.isActive && !(await ask({ title: `Deactivate ${r.name}?`, message: "It can no longer be chosen for new referrals or companies. You can activate it again at any time.", confirmLabel: "Deactivate", danger: true }))) return;
     if (await run(() => api(`/api/admin/${type}/${r.id}`, { method: "PATCH", data: { isActive: !r.isActive } }), r.isActive ? "Deactivated" : "Activated")) router.refresh();
   };
   const nameOf = (f, id) => options?.[f.options]?.find((d) => d.id === id)?.name;
