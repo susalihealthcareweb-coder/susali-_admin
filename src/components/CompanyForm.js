@@ -1,13 +1,21 @@
 "use client";
+import Req from "./Req";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, run, uploadFile } from "./api-client";
 import { toast } from "./Toaster";
+import { MOBILE } from "@/lib/constants";
 
 const FIELDS = [
   ["name", "Company name", true], ["industry", "Industry"], ["address", "Address", true, "full"], ["city", "City", true], ["district", "District"],
   ["state", "State", true], ["pincode", "PIN code", true], ["gstNumber", "GST number"], ["hrName", "HR contact name"], ["hrMobile", "HR mobile"], ["hrEmail", "HR email"],
 ];
+
+const RULES = {
+  pincode: { pattern: "\\s*\\d{6}\\s*", title: "PIN code must be 6 digits." },
+  hrMobile: { pattern: MOBILE, title: "Enter a valid 10-digit mobile number." },
+  hrEmail: { type: "email" },
+};
 
 // Add (with first visit) or edit a company.
 export default function CompanyForm({ company, dispensaries, clusters, canChooseCluster, base }) {
@@ -39,8 +47,8 @@ export default function CompanyForm({ company, dispensaries, clusters, canChoose
         <div className="grid gap-3 sm:grid-cols-2">
           {FIELDS.map(([k, label, req, full]) => (
             <div key={k} className={full ? "sm:col-span-2" : ""}>
-              <label className="block"><span className="label">{label}{req ? " *" : ""}</span>
-              <input className="input" value={v[k]} onChange={set(k)} required={req} inputMode={["pincode", "hrMobile"].includes(k) ? "numeric" : undefined} /></label>
+              <label className="block"><span className="label">{label}{req && <Req />}</span>
+              <input className="input" value={v[k]} onChange={set(k)} required={req} inputMode={["pincode", "hrMobile"].includes(k) ? "numeric" : undefined} {...(RULES[k] || {})} /></label>
             </div>
           ))}
           <div>
@@ -52,7 +60,7 @@ export default function CompanyForm({ company, dispensaries, clusters, canChoose
           </div>
           {(canChooseCluster || clusters.length > 1) && (
             <div>
-              <label className="block"><span className="label">Cluster *</span>
+              <label className="block"><span className="label">Cluster<Req /></span>
               <select className="input" value={v.clusterId} onChange={set("clusterId")} required>
                 {clusters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select></label>
@@ -92,7 +100,7 @@ export function VisitFields({ visit, setVisit, companyId, showPhoto }) {
     <section className="card card-pad">
       <h2 className="mb-3 text-sm font-semibold">Visit</h2>
       <div className="grid gap-3 sm:grid-cols-2">
-        <div><label className="block"><span className="label">Visit date and time</span><input type="datetime-local" className="input" value={visit.visitedAt} onChange={(e) => setVisit({ ...visit, visitedAt: e.target.value })} required /></label></div>
+        <div><label className="block"><span className="label">Visit date and time<Req /></span><input type="datetime-local" className="input" value={visit.visitedAt} onChange={(e) => setVisit({ ...visit, visitedAt: e.target.value })} required /></label></div>
         <div>
           <span className="label">GPS location</span>
           <div className="flex items-center gap-2">

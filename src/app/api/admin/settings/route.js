@@ -6,7 +6,8 @@ import { EVENTS } from "@/lib/notify";
 import { identityReady } from "@/lib/identity";
 import { audit } from "@/lib/audit";
 
-const num = (min, max) => z.coerce.number().min(min).max(max);
+// An emptied box must be refused, not read as 0.
+const num = (min, max) => z.preprocess((x) => (x === "" || x == null ? undefined : Number(x)), z.number({ error: "Fill in every limit with a number." }).min(min).max(max));
 
 export const GET = route(async () => {
   await requireApi(["SUPER_ADMIN"]);

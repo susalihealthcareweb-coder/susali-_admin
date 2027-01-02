@@ -2,6 +2,7 @@ import { Montserrat, Cormorant_Garamond, Cinzel } from "next/font/google";
 import "./globals.css";
 import Toaster from "@/components/Toaster";
 import ConfirmHost from "@/components/Confirm";
+import FieldHints from "@/components/FieldHints";
 import PwaRegister from "@/components/PwaRegister";
 
 // Fonts chosen to match the logo: Cinzel wordmark, Cormorant headings, Montserrat text.
@@ -26,6 +27,7 @@ export default function RootLayout({ children }) {
         {children}
         <Toaster />
         <ConfirmHost />
+        <FieldHints />
         <PwaRegister />
       </body>
     </html>

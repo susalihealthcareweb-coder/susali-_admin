@@ -1,4 +1,5 @@
 "use client";
+import Req from "./Req";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Dialog from "./Dialog";
@@ -33,17 +34,18 @@ export default function MasterManager({ type, rows, fields, options, canEdit, ca
     <>
       {canEdit && <div className="mb-3 flex justify-end"><button className="btn-primary" onClick={() => setEditing({ v: blank })}>Add</button></div>}
       <div className="card overflow-x-auto">
-        <table className="table">
+        <table className="table stack">
           <thead><tr>{fields.filter((f) => !f.hideInTable).map((f) => <th key={f.key}>{f.label}</th>)}{hasActive && <th>Status</th>}{canEdit && <th></th>}</tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id}>
                 {fields.filter((f) => !f.hideInTable).map((f) => (
-                  <td key={f.key} className={f.key === "name" ? "font-medium" : ""}>
+                  <td key={f.key} data-label={f.key === "name" ? undefined : f.label} className={f.key === "name" ? "font-medium" : ""}>
                     {f.type === "multi" ? <span className="text-xs text-slate-600">{(r[f.key] || []).map((id) => nameOf(f, id)).filter(Boolean).join(", ") || "—"}</span> : r[f.key] || "—"}
+                    {f.sub && <div className="text-xs font-normal text-slate-500">{f.sub.map((k) => r[k]).filter(Boolean).join(" · ")}</div>}
                   </td>
                 ))}
-                {hasActive && <td>{r.isActive ? <Badge tone="green">Active</Badge> : <Badge tone="red">Inactive</Badge>}</td>}
+                {hasActive && <td data-label="Status">{r.isActive ? <Badge tone="green">Active</Badge> : <Badge tone="red">Inactive</Badge>}</td>}
                 {canEdit && (
                   <td className="whitespace-nowrap text-right">
                     <button className="btn-ghost btn-sm" onClick={() => setEditing({ id: r.id, v: Object.fromEntries(fields.map((f) => [f.key, r[f.key] ?? (f.type === "multi" ? [] : "")])) })}>Edit</button>
@@ -62,9 +64,9 @@ export default function MasterManager({ type, rows, fields, options, canEdit, ca
           <form id="f-master" onSubmit={save} className="grid gap-3 sm:grid-cols-2">
             {fields.map((f) => (
               <div key={f.key} className={f.type === "multi" || f.full ? "sm:col-span-2" : ""}>
-                <label className="label" htmlFor={`master-${f.key}`} id={`master-${f.key}-label`}>{f.label}{f.required ? " *" : ""}</label>
+                <label className="label" htmlFor={`master-${f.key}`} id={`master-${f.key}-label`}>{f.label}{f.required && <Req />}</label>
                 {f.type === "multi" ? (
-                  <div role="group" aria-labelledby={`master-${f.key}-label`} className="grid max-h-48 grid-cols-2 gap-1 overflow-y-auto rounded-lg border border-slate-200 p-2 text-sm">
+                  <div role="group" aria-labelledby={`master-${f.key}-label`} className="grid max-h-48 gap-1 sm:grid-cols-2 overflow-y-auto rounded-lg border border-slate-200 p-2 text-sm">
                     {(options?.[f.options] || []).map((d) => (
                       <label key={d.id} className="flex items-center gap-2">
                         <input type="checkbox" checked={editing.v[f.key].includes(d.id)} onChange={(e) => { const on = e.target.checked; setEditing((cur) => ({ ...cur, v: { ...cur.v, [f.key]: on ? [...cur.v[f.key], d.id] : cur.v[f.key].filter((x) => x !== d.id) } })); }} />

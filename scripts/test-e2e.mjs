@@ -146,6 +146,10 @@ try {
   step("Photo and Aadhaar (scripts/identity.mjs)");
   results.push(["identity", await run("node", ["scripts/identity.mjs", BASE])]);
 
+  step("Required fields on every form (scripts/fields.mjs)");
+  await clearTestOtps();
+  results.push(["required fields", await run("node", ["scripts/fields.mjs", BASE])]);
+
   // Last: it uses up OTP and login attempts on throwaway accounts.
   step("Security and robustness (scripts/security.mjs)");
   await clearTestOtps();

@@ -1,4 +1,5 @@
 "use client";
+import Req from "./Req";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, run } from "./api-client";
@@ -33,7 +34,7 @@ export default function SettingsForm({ settings, templates }) {
       <section className="card card-pad">
         <h2 className="mb-3 text-sm font-semibold">Time limits and files</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {NUMS.map(([k, l]) => <div key={k}><label className="block"><span className="label">{l}</span><input type="number" className="input" min={0} value={s[k]} onChange={(e) => { const val = e.target.value; setS((x) => ({ ...x, [k]: val })); }} /></label></div>)}
+          {NUMS.map(([k, l]) => <div key={k}><label className="block"><span className="label">{l}<Req /></span><input type="number" required className="input" min={k === "workdayStartHour" ? 0 : 1} value={s[k]} onChange={(e) => { const val = e.target.value; setS((x) => ({ ...x, [k]: val })); }} /></label></div>)}
         </div>
         <p className="mt-2 text-xs text-slate-500">Working days are Monday to Saturday.</p>
       </section>
@@ -46,14 +47,14 @@ export default function SettingsForm({ settings, templates }) {
         <h2 className="mb-1 text-sm font-semibold">Notification templates</h2>
         <p className="mb-3 text-xs text-slate-500">WhatsApp messages use templates approved in MSG91. Leave blank to use the default name. Messages never include diagnosis or report contents.</p>
         <div className="overflow-x-auto">
-          <table className="table">
+          <table className="table stack">
             <thead><tr><th>Event</th><th>MSG91 WhatsApp template</th><th>Email subject (use {"{{no}}"}, {"{{name}}"}, {"{{hospital}}"})</th></tr></thead>
             <tbody>
               {t.map((x, i) => (
                 <tr key={x.key}>
                   <td className="text-sm font-medium">{x.label}</td>
-                  <td><input className="input" aria-label={`${x.label}: WhatsApp template`} placeholder={x.defaultTemplate} value={x.whatsappTemplate} onChange={(e) => { const val = e.target.value; setT((cur) => cur.map((y, j) => (j === i ? { ...y, whatsappTemplate: val } : y))); }} /></td>
-                  <td><input className="input" aria-label={`${x.label}: email subject`} placeholder="Default subject" value={x.emailSubject} onChange={(e) => { const val = e.target.value; setT((cur) => cur.map((y, j) => (j === i ? { ...y, emailSubject: val } : y))); }} /></td>
+                  <td data-label="WhatsApp"><input className="input" aria-label={`${x.label}: WhatsApp template`} placeholder={x.defaultTemplate} value={x.whatsappTemplate} onChange={(e) => { const val = e.target.value; setT((cur) => cur.map((y, j) => (j === i ? { ...y, whatsappTemplate: val } : y))); }} /></td>
+                  <td data-label="Email subject"><input className="input" aria-label={`${x.label}: email subject`} placeholder="Default subject" value={x.emailSubject} onChange={(e) => { const val = e.target.value; setT((cur) => cur.map((y, j) => (j === i ? { ...y, emailSubject: val } : y))); }} /></td>
                 </tr>
               ))}
             </tbody>

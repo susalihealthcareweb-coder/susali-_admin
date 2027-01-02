@@ -1,11 +1,12 @@
 "use client";
+import Req from "./Req";
 import { ask } from "./Confirm";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Dialog from "./Dialog";
 import Icon from "./Icon";
 import { api, run } from "./api-client";
-import { RELATIONS, GENDERS, BLOOD_GROUPS } from "@/lib/constants";
+import { RELATIONS, GENDERS, BLOOD_GROUPS, MOBILE } from "@/lib/constants";
 import IdentityFields, { EMPTY_IDENTITY, identityProblem, uploadIdentity } from "./IdentityFields";
 import { toast } from "./Toaster";
 import { ageFrom, toInputDate } from "@/lib/format";
@@ -45,7 +46,7 @@ export default function FamilyManager({ members, apiBase = "/api/patient/family"
           <h2 className="font-display text-lg font-bold text-brand-900">{staff ? "Family on this card" : "My family"}</h2>
           <p className="text-xs text-slate-500">{staff ? "Referrals can be raised for any of these people." : "People covered by your card. You can raise referrals for them."}</p>
         </div>
-        <button className="btn-primary btn-sm" onClick={() => setEdit({ v: EMPTY })}><Icon name="plus" size={14} /> Add</button>
+        <button className="btn-primary btn-sm shrink-0" onClick={() => setEdit({ v: EMPTY })}><Icon name="plus" size={14} /> Add</button>
       </div>
       <div className="p-4 sm:p-5">
         {members.length ? (
@@ -74,9 +75,9 @@ export default function FamilyManager({ members, apiBase = "/api/patient/family"
       <Dialog open={Boolean(edit)} onClose={() => setEdit(null)} title={edit?.id ? "Edit family member" : "Add family member"} footer={<><button className="btn-secondary" onClick={() => setEdit(null)}>Back</button><button className="btn-primary" form="f-family" disabled={busy}>{busy ? "Saving…" : "Save"}</button></>}>
         {v && (
           <form id="f-family" onSubmit={save} className="space-y-3">
-            <div><label className="block"><span className="label">Full name *</span><input className="input" required value={v.fullName} onChange={(e) => set("fullName", e.target.value)} /></label></div>
+            <div><label className="block"><span className="label">Full name<Req /></span><input className="input" required value={v.fullName} onChange={(e) => set("fullName", e.target.value)} /></label></div>
             <div>
-              <span className="label">Relation *</span>
+              <span className="label">Relation<Req /></span>
               <div className="flex flex-wrap gap-1.5">
                 {RELATIONS.map((r) => (
                   <button key={r} type="button" onClick={() => setEdit((cur) => ({ ...cur, v: { ...cur.v, relation: r, gender: ["Son", "Father", "Father-in-law", "Brother"].includes(r) ? "Male" : ["Daughter", "Mother", "Mother-in-law", "Sister"].includes(r) ? "Female" : cur.v.gender } }))} className={`rounded-full px-3 py-1 text-xs font-medium transition-all active:scale-95 ${v.relation === r ? "bg-brand-700 text-white" : "bg-white text-slate-600 ring-1 ring-[#e2d8c4] hover:ring-gold-400"}`}>{r}</button>
@@ -84,10 +85,10 @@ export default function FamilyManager({ members, apiBase = "/api/patient/family"
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div><label className="block"><span className="label">Gender *</span><select className="input" value={v.gender} onChange={(e) => set("gender", e.target.value)}>{GENDERS.map((g) => <option key={g}>{g}</option>)}</select></label></div>
-              <div><label className="block"><span className="label">Date of birth *</span><input type="date" className="input" required max={toInputDate(new Date())} value={v.dateOfBirth} onChange={(e) => set("dateOfBirth", e.target.value)} /></label></div>
-              <div><label className="block"><span className="label">Blood group</span><select className="input" value={v.bloodGroup} onChange={(e) => set("bloodGroup", e.target.value)}><option value="">—</option>{BLOOD_GROUPS.map((g) => <option key={g}>{g}</option>)}</select></label></div>
-              <div><label className="block"><span className="label">Mobile (optional)</span><input className="input" inputMode="numeric" maxLength={10} value={v.mobile} onChange={(e) => set("mobile", e.target.value.replace(/\D/g, ""))} /></label></div>
+              <div><label className="block"><span className="label">Gender<Req /></span><select className="input" value={v.gender} onChange={(e) => set("gender", e.target.value)}>{GENDERS.map((g) => <option key={g}>{g}</option>)}</select></label></div>
+              <div><label className="block"><span className="label">Date of birth<Req /></span><input type="date" className="input" required max={toInputDate(new Date())} value={v.dateOfBirth} onChange={(e) => set("dateOfBirth", e.target.value)} /></label></div>
+              <div><label className="block"><span className="label">Blood group (optional)</span><select className="input" value={v.bloodGroup} onChange={(e) => set("bloodGroup", e.target.value)}><option value="">—</option>{BLOOD_GROUPS.map((g) => <option key={g}>{g}</option>)}</select></label></div>
+              <div><label className="block"><span className="label">Mobile (optional)</span><input className="input" inputMode="numeric" pattern={MOBILE} title="Enter a valid 10-digit mobile number." maxLength={10} value={v.mobile} onChange={(e) => set("mobile", e.target.value.replace(/\D/g, ""))} /></label></div>
             </div>
             {identity && !edit?.id && <div className="border-t border-[#efe7d6] pt-4"><IdentityFields value={id} onChange={setId} name={v.fullName} /></div>}
           </form>

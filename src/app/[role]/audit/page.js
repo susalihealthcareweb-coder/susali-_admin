@@ -33,17 +33,17 @@ export default async function Audit({ params, searchParams }) {
         <div className="flex items-end"><button className="btn-primary">Filter</button></div>
       </form>
       <div className="card overflow-x-auto">
-        <table className="table">
+        <table className="table stack">
           <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Record</th><th>Details</th><th>IP</th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id}>
-                <td className="whitespace-nowrap text-xs">{fmtDateTime(r.createdAt)}</td>
-                <td className="text-xs"><div className="font-medium">{names[r.actorId] || r.actorId || "—"}</div><div className="text-slate-500">{r.actorRole}</div></td>
-                <td className="font-mono text-xs">{r.action}</td>
-                <td className="text-xs">{r.entity}<div className="font-mono text-slate-500">{r.entity === "Referral" && r.entityId ? <a className="link" href={`${base}/referrals/${r.entityId}`}>{r.entityId}</a> : r.entityId}</div></td>
-                <td className="max-w-md"><code className="line-clamp-3 break-all text-[11px] text-slate-600">{r.after ? readable(r.after) : ""}</code></td>
-                <td className="text-xs text-slate-500">{r.ipAddress}</td>
+                <td data-label="When" className="whitespace-nowrap text-xs">{fmtDateTime(r.createdAt)}</td>
+                <td data-label="Who" className="text-xs"><div className="font-medium">{names[r.actorId] || r.actorId || "—"}</div><div className="text-slate-500">{r.actorRole}</div></td>
+                <td data-label="Action" className="font-mono text-xs">{r.action}</td>
+                <td data-label="Record" className="break-all text-xs xl:max-w-[11rem]">{r.entity}<div className="font-mono text-slate-500">{r.entity === "Referral" && r.entityId ? <a className="link" href={`${base}/referrals/${r.entityId}`}>{r.entityId}</a> : r.entityId}</div></td>
+                <td data-label="Details" className="xl:max-w-[16rem]"><code className="line-clamp-3 break-all text-[11px] text-slate-600">{(r.after && readable(r.after)) || "—"}</code></td>
+                <td data-label="IP" className="text-xs text-slate-500">{r.ipAddress || "—"}</td>
               </tr>
             ))}
           </tbody>

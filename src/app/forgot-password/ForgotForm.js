@@ -1,4 +1,5 @@
 "use client";
+import Req from "@/components/Req";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/components/api-client";
@@ -60,7 +61,7 @@ export default function ForgotForm() {
   if (step === "email") {
     return (
       <form onSubmit={send} className="space-y-4">
-        <label className="block"><span className="label">Your work email</span>
+        <label className="block"><span className="label">Your work email<Req /></span>
         <input className="input py-2.5 text-base" type="email" autoComplete="username" placeholder="you@company.com" required value={email} onChange={(e) => setEmail(e.target.value)} autoFocus /></label>
         <p className="text-xs text-slate-500">We&apos;ll send a 6-digit code by SMS to the mobile number on your SUSALI account.</p>
         {err}
@@ -77,17 +78,17 @@ export default function ForgotForm() {
         <button type="button" className="link shrink-0 text-xs" onClick={() => { setStep("email"); setError(""); setOtp(""); }}>Change</button>
       </div>
       <div>
-        <span className="label" id="code-label">6-digit code</span>
+        <span className="label" id="code-label">6-digit code<Req /></span>
         <OtpInput value={otp} onChange={(v) => { setOtp(v); setError(""); }} autoFocus error={Boolean(error)} disabled={busy} />
       </div>
       {dev && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">SMS codes are not active yet. Use the temporary code from SUSALI.</p>}
-      <label className="block"><span className="label">New password</span>
+      <label className="block"><span className="label">New password<Req /></span>
         <div className="relative">
           <input className="input py-2.5 pr-11 text-base" type={show ? "text" : "password"} autoComplete="new-password" required minLength={8} maxLength={100} value={password} onChange={(e) => setPassword(e.target.value)} />
           <button type="button" onClick={() => setShow(!show)} className="absolute inset-y-0 right-0 grid w-11 place-items-center text-slate-400 hover:text-slate-700" aria-label={show ? "Hide password" : "Show password"}><Icon name={show ? "eyeOff" : "eye"} /></button>
         </div>
       </label>
-      <label className="block"><span className="label">Type it again</span>
+      <label className="block"><span className="label">Type it again<Req /></span>
         <input className="input py-2.5 text-base" type={show ? "text" : "password"} autoComplete="new-password" required minLength={8} maxLength={100} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
       </label>
       <p className="text-xs text-slate-500">At least 8 characters.</p>

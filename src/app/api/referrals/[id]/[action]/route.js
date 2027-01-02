@@ -142,6 +142,7 @@ const ACTIONS = {
   async decline(me, r, req, input) {
     must(me, ["HOSPITAL_USER"]);
     const d = z.object({ reason: z.enum(DECLINE_REASONS), remarks: v.optStr }).parse(input);
+    if (d.reason === "Other" && (d.remarks || "").length < 3) throw new ApiError(400, "Add remarks to explain why.");
     const reason = d.remarks ? `${d.reason}: ${d.remarks}` : d.reason;
     const hospital = await prisma.hospital.findUnique({ where: { id: r.hospitalId }, select: { name: true } });
     const updated = await changeStatus({ referral: r, to: "HOSPITAL_DECLINED", me, data: { declineReason: `${hospital?.name}: ${reason}` }, remarks: `Declined by ${hospital?.name}: ${reason}`, req });
@@ -187,6 +188,7 @@ const ACTIONS = {
       admissionDate: v.optDate,
       notes: z.string().trim().max(2000).optional().nullable(),
     }).parse(input);
+    if (d.visitType === "ADMISSION" && !d.admissionDate) throw new ApiError(400, "Enter the admission date.");
     const data = { visitType: d.visitType, treatingDoctor: d.treatingDoctor, admissionDate: d.admissionDate, treatmentNotes: d.notes || null };
     if (r.status === "UNDER_TREATMENT") {
       const updated = await prisma.referral.update({ where: { id: r.id }, data, include: { employee: true, hospital: true } });

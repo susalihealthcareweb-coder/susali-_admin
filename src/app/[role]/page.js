@@ -85,7 +85,7 @@ function Turnaround({ d }) {
   const t = d.turnaround;
   return (
     <Section title="Average turnaround">
-      <dl className="grid grid-cols-3 gap-3 text-center">
+      <dl className="grid gap-3 text-center min-[420px]:grid-cols-3">
         {[["Verification", t.verify, "Submitted → Forwarded"], ["To visit", t.visit, "Forwarded → Visited"], ["Treatment", t.complete, "Visited → Completed"]].map(([l, v, h]) => (
           <div key={l}><dt className="text-xs text-slate-500">{l}</dt><dd className="text-lg font-semibold tabular-nums">{fmtHours(v)}</dd><dd className="text-[11px] text-slate-400">{h}</dd></div>
         ))}
@@ -135,7 +135,7 @@ async function SuperAdmin({ base }) {
       </div>
       <Overdue d={d} base={base} />
       <Section title="Referrals per month"><MonthBars months={charts.months} /></Section>
-      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <div className="reveal grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         <Section title="By cluster"><BarList items={charts.cluster} /></Section>
         <Section title="By company"><BarList items={charts.company} /></Section>
         <Section title="By hospital"><BarList items={charts.hospital} /></Section>
@@ -144,11 +144,11 @@ async function SuperAdmin({ base }) {
       </div>
       <Section title="Hospital performance">
         <div className="overflow-x-auto">
-          <table className="table">
+          <table className="table stack">
             <thead><tr><th>Hospital</th><th>Accepted</th><th>Declined</th><th>Documents pending</th><th>Avg. accept → complete</th></tr></thead>
             <tbody>
               {perf.map((p) => (
-                <tr key={p.id}><td className="font-medium">{p.name}</td><td className="tabular-nums">{p.accepted}</td><td className="tabular-nums">{p.declined}</td><td className="tabular-nums">{p.pendingDocs}</td><td>{fmtHours(p.avgCompletion)}</td></tr>
+                <tr key={p.id}><td className="font-medium">{p.name}</td><td data-label="Accepted" className="tabular-nums">{p.accepted}</td><td data-label="Declined" className="tabular-nums">{p.declined}</td><td data-label="Files pending" className="tabular-nums">{p.pendingDocs}</td><td data-label="Accept → complete">{fmtHours(p.avgCompletion)}</td></tr>
               ))}
             </tbody>
           </table>

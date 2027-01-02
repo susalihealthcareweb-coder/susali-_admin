@@ -45,7 +45,7 @@ export default async function NewReferral({ params, searchParams }) {
           <Empty title="Cannot raise a referral">{emp.approvalStatus === "PENDING" ? "Approve this employee's registration first." : "This employee is not active."}</Empty>
         ) : (
           <>
-            <p className="rounded-lg bg-gold-50 px-3 py-2 text-xs text-gold-800 ring-1 ring-gold-200">Save the draft first, then upload the referral letter and submit. The employee sees this referral in their SUSALI app too.</p>
+            <p className="rounded-lg bg-gold-50 px-3 py-2 text-xs text-gold-800 ring-1 ring-gold-200">Add a photo of the referral letter if you have it: it helps us verify faster. The employee sees this referral in their SUSALI app too.</p>
             <ReferralForm masters={masters} family={family} holder={{ name: emp.fullName, staff: true }} employeeId={emp.id} basePath={`${base}/referrals`} familyHref="#family" />
             <FamilyManager members={family} apiBase={`/api/employees/${emp.id}/family`} staff namesOnly identity={needsId} employeeId={emp.id} />
           </>

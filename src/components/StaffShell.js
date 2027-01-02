@@ -70,7 +70,7 @@ export default function StaffShell({ nav, base, user, roleLabel, badges = {}, ch
         <Link href={base}><Brand size={30} /></Link>
         <div className="flex items-center gap-1">
           <Link href={base + "/notifications"} className="relative rounded-lg p-2 text-slate-600 transition hover:bg-slate-100 active:scale-90" aria-label="Alerts">
-            <Icon name="bell" size={20} />
+            <Icon name="bell" size={20} className={badges.Alerts > 0 ? "animate-ring" : ""} />
             {badges.Alerts > 0 && <span className="animate-pulse-ring absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-600" />}
           </Link>
           <button onClick={() => setOpen(true)} className="rounded-lg p-2 text-slate-600 transition hover:bg-slate-100 active:scale-90" aria-label="Menu"><Icon name="menu" size={20} /></button>

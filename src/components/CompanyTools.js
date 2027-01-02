@@ -1,4 +1,5 @@
 "use client";
+import Req from "./Req";
 import { ask } from "./Confirm";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -6,7 +7,7 @@ import Dialog from "./Dialog";
 import { api, run } from "./api-client";
 import { toast } from "./Toaster";
 import { VisitFields } from "./CompanyForm";
-import { GENDERS, BLOOD_GROUPS } from "@/lib/constants";
+import { GENDERS, BLOOD_GROUPS, MOBILE } from "@/lib/constants";
 import { toInputDate } from "@/lib/format";
 
 export function LogVisit({ companyId }) {
@@ -60,7 +61,7 @@ export function EmployeeDialog({ companyId, companies, employee, trigger }) {
     if (ok) { setOpen(false); if (!employee) setV(EMPTY); router.refresh(); }
   };
   const F = (k, label, props = {}) => (
-    <div className={props.full ? "sm:col-span-2" : ""}><label className="block"><span className="label">{label}{props.required ? " *" : ""}</span><input className="input" value={v[k]} onChange={set(k)} {...props} full={undefined} /></label></div>
+    <div className={props.full ? "sm:col-span-2" : ""}><label className="block"><span className="label">{label}{props.required && <Req />}</span><input className="input" value={v[k]} onChange={set(k)} {...props} full={undefined} /></label></div>
   );
   return (
     <>
@@ -69,7 +70,7 @@ export function EmployeeDialog({ companyId, companies, employee, trigger }) {
         <form id="f-emp" onSubmit={save} className="grid gap-3 sm:grid-cols-2">
           {!employee && !companyId && companies && (
             <div className="sm:col-span-2">
-              <label className="block"><span className="label">Company *</span>
+              <label className="block"><span className="label">Company<Req /></span>
               <select className="input" required value={company} onChange={(e) => setCompany(e.target.value)}>
                 <option value="">Choose the company…</option>
                 {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -78,17 +79,17 @@ export function EmployeeDialog({ companyId, companies, employee, trigger }) {
           )}
           {F("employeeCode", "Employee ID", { required: true })}
           {F("fullName", "Full name", { required: true })}
-          <div><label className="block"><span className="label">Gender *</span><select className="input" value={v.gender} onChange={set("gender")}>{GENDERS.map((g) => <option key={g}>{g}</option>)}</select></label></div>
-          {F("dateOfBirth", "Date of birth", { required: true, type: "date" })}
-          {F("mobile", "Mobile (used for OTP login)", { required: true, inputMode: "numeric", maxLength: 13 })}
+          <div><label className="block"><span className="label">Gender<Req /></span><select className="input" value={v.gender} onChange={set("gender")}>{GENDERS.map((g) => <option key={g}>{g}</option>)}</select></label></div>
+          {F("dateOfBirth", "Date of birth", { required: true, type: "date", max: toInputDate(new Date()) })}
+          {F("mobile", "Mobile (used for OTP login)", { required: true, inputMode: "numeric", maxLength: 13, pattern: MOBILE, title: "Enter a valid 10-digit mobile number." })}
           {F("email", "Email", { type: "email" })}
-          {F("aadhaarLast4", "Aadhaar last 4 digits", { inputMode: "numeric", maxLength: 4 })}
+          {F("aadhaarLast4", "Aadhaar last 4 digits", { inputMode: "numeric", maxLength: 4, pattern: "\\d{4}", title: "Enter the last 4 digits." })}
           {F("department", "Department")}
           {F("designation", "Designation")}
           <div><label className="block"><span className="label">Blood group</span><select className="input" value={v.bloodGroup} onChange={set("bloodGroup")}><option value="">—</option>{BLOOD_GROUPS.map((g) => <option key={g}>{g}</option>)}</select></label></div>
           {F("address", "Address", { full: true })}
           {F("emergencyName", "Emergency contact name")}
-          {F("emergencyMobile", "Emergency contact mobile", { inputMode: "numeric" })}
+          {F("emergencyMobile", "Emergency contact mobile", { inputMode: "numeric", pattern: MOBILE, title: "Enter a valid 10-digit mobile number." })}
         </form>
       </Dialog>
     </>

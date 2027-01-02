@@ -46,6 +46,9 @@ h1 { font-weight: 700; }
 .gold-ring { box-shadow: inset 0 0 0 1px rgba(196, 146, 58, 0.35); }
 @keyframes shine { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 
+/* Grid cells may shrink below their longest word, so long text never widens the page. */
+@layer base { .grid > * { min-width: 0; } }
+
 @layer components {
   .card { @apply rounded-2xl border border-[#ebe3d3] bg-white shadow-[0_1px_3px_rgba(16,36,28,0.05)]; }
   .card-pad { @apply p-4 sm:p-5; }
@@ -59,6 +62,7 @@ h1 { font-weight: 700; }
   .label { @apply mb-1 block text-xs font-medium text-slate-600; }
   .table { @apply w-full text-left text-sm; }
   .table th { @apply whitespace-nowrap border-b border-[#ebe3d3] bg-[#fbf8f2] px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500; }
+  .table.stack th { @apply whitespace-normal align-bottom; }
   .table td { @apply border-b border-slate-100 px-3 py-2.5 align-top; }
   .table tbody tr:hover { @apply bg-gold-50/60; }
   .link { @apply font-medium text-brand-700 hover:underline; }
@@ -94,6 +98,38 @@ h1 { font-weight: 700; }
 .animate-shake { animation: shake 0.45s both; }
 .animate-grow-x { transform-origin: left; animation: grow-x 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .animate-grow-y { transform-origin: bottom; animation: grow-y 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+/* Messages under a compulsory field that was left empty. */
+.field-error { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.3rem; font-size: 0.75rem; line-height: 1.1rem; font-weight: 500; color: #b91c1c; animation: hint-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.field-error::before { content: "!"; flex: none; display: grid; place-items: center; width: 0.9rem; height: 0.9rem; border-radius: 999px; background: #b91c1c; color: #fff; font-size: 0.6rem; font-weight: 700; }
+.input[aria-invalid="true"] { border-color: #dc2626; background: #fef7f7; animation: shake 0.45s both; }
+@keyframes hint-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheen { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(320%) skewX(-18deg); } }
+@keyframes hover-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes line-down { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes ring { 0%, 100% { transform: rotate(0); } 15%, 45% { transform: rotate(14deg); } 30%, 60% { transform: rotate(-12deg); } 75% { transform: rotate(5deg); } }
+@keyframes toast-life { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(10px) scale(0.97); } }
+@keyframes rise { from { opacity: 0; transform: translateY(26px) scale(0.98); } to { opacity: 1; transform: none; } }
+.animate-hover-float { animation: hover-float 6s ease-in-out 0.6s infinite; }
+.animate-line-down { transform-origin: top; animation: line-down 0.9s cubic-bezier(0.4, 0, 0.2, 1) both; }
+.animate-ring { transform-origin: top center; animation: ring 0.9s ease 0.8s both; }
+
+/* A soft light crosses the main buttons on hover. */
+.btn-primary { position: relative; overflow: hidden; }
+@media (hover: hover) {
+  .btn-primary:not(:disabled)::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 35%; background: linear-gradient(90deg, transparent, rgba(255, 244, 214, 0.35), transparent); transform: translateX(-120%) skewX(-18deg); pointer-events: none; }
+  .btn-primary:not(:disabled):hover::after { animation: sheen 0.75s ease-out; }
+}
+
+/* Sections rise into place as they are scrolled to, where the browser supports it. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal > * { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+  }
+}
+
 .animate-draw { stroke-dasharray: 60; stroke-dashoffset: 60; animation: draw 0.6s 0.25s ease forwards; }
 
 /* Login method switch: the side leaving fades, blurs and shrinks; the side
@@ -145,7 +181,37 @@ h1 { font-weight: 700; }
 dialog[open] { animation: scale-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
 dialog[open]::backdrop { animation: fade-in 0.25s ease; }
 
-.input { transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.input { transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease; }
+
+/* ---------- Phones ---------- */
+@media (max-width: 639px) {
+  /* iPhones zoom the page in when a field's text is under 16px. */
+  .input { font-size: 1rem; }
+  /* Dialogs slide up from the bottom edge, like the app's sheets. */
+  dialog.sheet { margin: auto 0 0; width: 100%; max-width: 100%; border-radius: 1.25rem 1.25rem 0 0; border-width: 1px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  dialog.sheet[open] { animation: sheet-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+}
+/* Tables become cards until there is room for every column beside the menu: each row
+   is a card and each cell names its column. Two cards side by side on tablets. */
+@media (max-width: 1279px) {
+  .table.stack, .table.stack tr, .table.stack td { display: block; width: 100%; }
+  .table.stack tbody { display: grid; }
+  .table.stack thead { display: none; }
+  .table.stack tr { padding: 0.75rem 1rem; border-bottom: 1px solid #ebe3d3; animation-name: fade-up; }
+  .table.stack td { border: 0; padding: 0.2rem 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .table.stack td[data-label] { display: flow-root; padding-left: 7.5rem; }
+  .table.stack td[data-label]::before { content: attr(data-label); float: left; width: 7rem; margin-left: -7.5rem; font-family: var(--font-body); font-size: 0.75rem; line-height: 1.25rem; font-weight: 500; color: #64748b; }
+  .table.stack td:empty { display: none; }
+}
+@media (min-width: 640px) and (max-width: 1279px) {
+  .table.stack tbody { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .table.stack tr:nth-child(odd):not(:last-child) { border-right: 1px solid #ebe3d3; }
+  .table.stack tr:only-child { grid-column: 1 / -1; }
+}
+/* Small plain tables keep their columns on narrow phones. */
+@media (max-width: 400px) { .table:not(.stack) th, .table:not(.stack) td { padding-inline: 0.35rem; letter-spacing: 0; font-size: 0.7rem; } }
+.sheet-grip { display: none; }
+@media (max-width: 639px) { .sheet-grip { display: block; margin: 0.5rem auto 0; width: 2.5rem; height: 0.25rem; border-radius: 999px; background: #ecd49a; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

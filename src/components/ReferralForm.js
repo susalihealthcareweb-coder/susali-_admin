@@ -1,4 +1,5 @@
 "use client";
+import Req from "./Req";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -72,12 +73,12 @@ export default function ReferralForm({ referral, masters, family = [], holder, e
 
       <fieldset className="card card-pad space-y-4">
         <div>
-          <label className="label" htmlFor="letterNo">Referral letter number *</label>
-          <input id="letterNo" className="input py-2.5 text-base uppercase" value={letterNo} onChange={(e) => setLetterNo(e.target.value)} placeholder="As printed on the referral letter" autoComplete="off" />
+          <label className="label" htmlFor="letterNo">Referral letter number<Req /></label>
+          <input id="letterNo" required className="input py-2.5 text-base uppercase" value={letterNo} onChange={(e) => setLetterNo(e.target.value)} placeholder="As printed on the referral letter" autoComplete="off" />
         </div>
         <div>
-          <label className="label" htmlFor="dept">Department *</label>
-          <select id="dept" className="input py-2.5 text-base" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
+          <label className="label" htmlFor="dept">Department<Req /></label>
+          <select id="dept" required className="input py-2.5 text-base" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
             <option value="">Choose the department…</option>
             {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>

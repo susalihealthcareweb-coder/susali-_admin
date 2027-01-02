@@ -91,16 +91,16 @@ export default async function CompanyPage({ params, searchParams }) {
         <div className="mb-3"><SearchBar placeholder={full ? "Name, employee ID or mobile" : "Name or employee ID"} /></div>
         {employees.length ? (
           <div className="-mx-4 overflow-x-auto sm:-mx-5">
-            <table className="table">
+            <table className="table stack">
               <thead><tr><th>Employee</th>{full && <><th>Mobile</th><th>Department</th><th>Last login</th></>}<th>Status</th><th></th></tr></thead>
               <tbody>
                 {employees.map((e) => (
                   <tr key={e.id}>
                     <td>{full ? <Link className="link" href={`${base}/employees/${e.id}`}>{e.fullName}</Link> : <span className="font-medium">{e.fullName}</span>}<div className="text-xs text-slate-500">{e.employeeCode}{full ? ` · ${e.gender}` : ""}</div></td>
-                    {full && <><td className="font-mono text-xs">{e.mobile}</td>
-                    <td>{e.department}<div className="text-xs text-slate-500">{e.designation}</div></td>
-                    <td className="text-xs text-slate-500">{e.lastLoginAt ? fmtDateTime(e.lastLoginAt) : "Never"}</td></>}
-                    <td>{e.approvalStatus === "PENDING" ? <Badge tone="amber">Awaiting approval</Badge> : e.approvalStatus === "REJECTED" ? <Badge tone="red">Rejected</Badge> : e.isActive ? <Badge tone="green">Active</Badge> : <Badge tone="red">Inactive</Badge>}{e.selfRegistered && <div className="mt-0.5 text-[10px] text-slate-400">Self-registered</div>}</td>
+                    {full && <><td data-label="Mobile" className="font-mono text-xs">{e.mobile}</td>
+                    <td data-label="Department">{e.department || "—"}<div className="text-xs text-slate-500">{e.designation}</div></td>
+                    <td data-label="Last login" className="text-xs text-slate-500">{e.lastLoginAt ? fmtDateTime(e.lastLoginAt) : "Never"}</td></>}
+                    <td data-label="Status">{e.approvalStatus === "PENDING" ? <Badge tone="amber">Awaiting approval</Badge> : e.approvalStatus === "REJECTED" ? <Badge tone="red">Rejected</Badge> : e.isActive ? <Badge tone="green">Active</Badge> : <Badge tone="red">Inactive</Badge>}{e.selfRegistered && <div className="mt-0.5 text-[10px] text-slate-400">Self-registered</div>}</td>
                       <td className="whitespace-nowrap text-right">
                         {e.approvalStatus === "PENDING" ? <div className="flex justify-end"><RegistrationActions id={e.id} name={e.fullName} identityMissing={e.identityMissing} compact /></div> : full && <>
                         <EmployeeDialog companyId={id} employee={JSON.parse(JSON.stringify(e))} trigger={<button className="btn-ghost btn-sm">Edit</button>} />

@@ -145,16 +145,16 @@ export function MonthBars({ months }) {
   const max = Math.max(...months.map((m) => m.count), 1);
   return (
     <div>
-      <div className="flex h-36 items-end gap-1.5">
+      <div className="flex h-36 items-end gap-0.5 sm:gap-1.5">
         {months.map((m) => (
-          <div key={m.key} className="group relative flex h-full flex-1 flex-col justify-end" title={`${m.label}: ${m.count} referrals`}>
+          <div key={m.key} className="group relative flex h-full min-w-0 flex-1 flex-col justify-end" title={`${m.label}: ${m.count} referrals`}>
             <span className="mb-1 text-center text-[10px] tabular-nums text-slate-500 opacity-0 group-hover:opacity-100">{m.count}</span>
             <div className="animate-grow-y rounded-t bg-brand-600 transition-colors group-hover:bg-brand-800" style={{ height: `${(m.count / max) * 100}%`, minHeight: m.count ? 3 : 1 }} />
           </div>
         ))}
       </div>
-      <div className="mt-1 flex gap-1.5 border-t border-slate-200 pt-1">
-        {months.map((m) => <span key={m.key} className="flex-1 text-center text-[10px] text-slate-500">{m.label}</span>)}
+      <div className="mt-1 flex gap-0.5 sm:gap-1.5 border-t border-slate-200 pt-1">
+        {months.map((m) => <span key={m.key} className="min-w-0 flex-1 truncate text-center text-[9px] text-slate-500 sm:text-[10px]">{m.label}</span>)}
       </div>
     </div>
   );

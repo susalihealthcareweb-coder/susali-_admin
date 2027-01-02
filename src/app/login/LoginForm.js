@@ -1,4 +1,5 @@
 "use client";
+import Req from "@/components/Req";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { signIn, getSession } from "next-auth/react";
@@ -110,15 +111,15 @@ function OtpPanel({ next }) {
     return (
       <form onSubmit={send} className="space-y-4">
         <div>
-          <label className="label" htmlFor="mobile">Registered mobile number</label>
+          <label className="label" htmlFor="mobile">Registered mobile number<Req /></label>
           <div className="flex rounded-lg transition-shadow focus-within:ring-4 focus-within:ring-brand-600/15">
             <span className="inline-flex items-center rounded-l-lg border border-r-0 border-slate-300 bg-slate-50 px-3 text-sm text-slate-500">+91</span>
-            <input id="mobile" className="input rounded-l-none py-2.5 text-base focus:ring-0" inputMode="numeric" autoComplete="tel-national" maxLength={10} placeholder="98765 43210" required value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, ""))} />
+            <input id="mobile" className="input rounded-l-none py-2.5 text-base focus:ring-0" inputMode="numeric" autoComplete="tel-national" maxLength={10} placeholder="98765 43210" required pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit mobile number." value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, ""))} />
           </div>
           <p className="mt-1.5 text-xs text-slate-500">Employees log in with the number registered with their company.</p>
         </div>
         <ErrorBox>{error}</ErrorBox>
-        <button className="btn-primary w-full py-2.5" disabled={busy || mobile.length !== 10}>{busy ? <Spinner /> : null}{busy ? "Sending OTP…" : "Send OTP"}</button>
+        <button className="btn-primary w-full py-2.5" disabled={busy}>{busy ? <Spinner /> : null}{busy ? "Sending OTP…" : "Send OTP"}</button>
       </form>
     );
   }
@@ -163,12 +164,12 @@ function EmailPanel({ next }) {
   return (
     <form onSubmit={submit} className="space-y-4">
       <div>
-        <label className="label" htmlFor="email">Email</label>
+        <label className="label" htmlFor="email">Email<Req /></label>
         <input id="email" className="input py-2.5 text-base" type="email" autoComplete="username" placeholder="you@company.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
       </div>
       <div>
         <div className="flex items-center justify-between">
-          <label className="label" htmlFor="password">Password</label>
+          <label className="label" htmlFor="password">Password<Req /></label>
           <Link href="/forgot-password" className="link mb-1 text-xs">Forgot password?</Link>
         </div>
         <div className="relative">

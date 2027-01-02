@@ -1,4 +1,5 @@
 "use client";
+import Req from "./Req";
 import { ask } from "./Confirm";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -48,7 +49,7 @@ export function DocumentList({ documents, deletable, group = true }) {
             {docs.map((d) => (
               <li key={d.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded bg-slate-100 text-[10px] font-bold uppercase text-slate-500">{d.mimeType.includes("pdf") ? "PDF" : d.mimeType.includes("zip") ? "ZIP" : "IMG"}</span>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-[8.5rem] flex-1">
                   <div className="truncate text-sm font-medium text-slate-800">{d.fileName}</div>
                   <div className="text-xs text-slate-500">{fmtBytes(d.sizeBytes)} · {fmtDateTime(d.createdAt)}{d.uploadedBy?.name ? ` · ${d.uploadedBy.name}` : d.uploadedByPatient ? " · Patient" : ""}</div>
                 </div>
@@ -112,7 +113,7 @@ export function Uploader({ referralId, categories, maxMb = 20, onDone, compact }
         )}
         {isBill && (
           <div>
-            <label className="label" htmlFor="billAmount">Bill amount (₹) *</label>
+            <label className="label" htmlFor="billAmount">Bill amount (₹)<Req /></label>
             <input id="billAmount" className="input w-40 tabular-nums" inputMode="decimal" placeholder="e.g. 12500" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} />
           </div>
         )}

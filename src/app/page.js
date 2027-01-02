@@ -36,16 +36,16 @@ export default async function Home() {
           </div>
         </div>
         <div className="order-1 flex justify-center lg:order-2">
-          <div className="animate-scale-in relative">
+          <div className="animate-scale-in relative"><div className="animate-hover-float">
             <span className="absolute inset-6 rounded-full bg-gold-200/40 blur-3xl" />
-            <FullLogo width={340} className="relative drop-shadow-[0_18px_30px_rgba(11,70,51,0.18)]" />
+            <FullLogo width={340} className="relative drop-shadow-[0_18px_30px_rgba(11,70,51,0.18)]" /></div>
           </div>
         </div>
         <div className="stagger order-3 grid gap-4 text-left sm:grid-cols-2 lg:col-span-2 lg:grid-cols-4">
           {STEPS.map(([icon, title, text], i) => (
-            <div key={title} className="lift card card-pad">
+            <div key={title} className="lift card card-pad group">
               <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-brand-600 to-brand-800 text-gold-200 shadow-sm"><Icon name={icon} size={20} /></span>
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-brand-600 to-brand-800 text-gold-200 shadow-sm transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"><Icon name={icon} size={20} /></span>
                 <span className="text-xs font-semibold tracking-widest text-gold-600">STEP {i + 1}</span>
               </div>
               <h3 className="font-display mt-3 text-xl font-bold text-brand-900">{title}</h3>

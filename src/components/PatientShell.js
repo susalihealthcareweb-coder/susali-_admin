@@ -38,7 +38,7 @@ export default function PatientShell({ name, unread, children }) {
             return (
               <Link key={href} href={href} className={`relative flex flex-col items-center gap-0.5 pb-2 pt-2.5 text-[11px] font-medium transition-colors ${on ? "text-brand-700" : "text-slate-500 hover:text-slate-700"}`}>
                 <span className={`relative transition-transform duration-200 ${on ? "scale-110" : ""}`}>
-                  <Icon name={icon} size={20} />
+                  <Icon name={icon} size={20} className={label === "Alerts" && unread > 0 ? "animate-ring" : ""} />
                   {label === "Alerts" && unread > 0 && <span className="animate-pulse-ring absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-red-600" />}
                 </span>
                 {label}

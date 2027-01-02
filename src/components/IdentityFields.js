@@ -1,4 +1,5 @@
 "use client";
+import Req from "./Req";
 import { useEffect, useState } from "react";
 import Icon from "./Icon";
 import { formatAadhaar, validAadhaar } from "@/lib/aadhaar";
@@ -48,7 +49,7 @@ export default function IdentityFields({ value, onChange, name, self }) {
         <Pick label="Aadhaar front *" hint="All four corners visible" icon="folder" file={value.front} onPick={(f) => set("front", f)} />
         <Pick label="Aadhaar back" hint="Optional" icon="folder" file={value.back} onPick={(f) => set("back", f)} />
       </div>
-      <label className="block"><span className="label">Aadhaar number *</span>
+      <label className="block"><span className="label">Aadhaar number<Req /></span>
         <input className="input max-w-xs text-base tabular-nums tracking-wider" inputMode="numeric" autoComplete="off" placeholder="0000 0000 0000" value={formatAadhaar(value.aadhaar)} onChange={(e) => set("aadhaar", e.target.value.replace(/\D/g, "").slice(0, 12))} />
       </label>
       <label className="flex items-start gap-2 text-sm text-slate-600">
@@ -66,7 +67,7 @@ function Pick({ label, hint, icon, file, onPick }) {
     <label className={`flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed p-3 text-center transition focus-within:ring-2 focus-within:ring-gold-300 hover:border-gold-400 ${file ? "border-brand-300 bg-brand-50/40" : "border-[#e2d8c4] bg-white"}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- a local preview, not a served image */}
       {file && url ? <img src={url} alt={`${label} preview`} className="h-24 w-full rounded-lg object-contain" /> : <span className="grid h-24 w-full place-items-center text-gold-600"><Icon name={icon} size={26} /></span>}
-      <span className="text-sm font-semibold text-brand-900">{label}</span>
+      <span className="text-sm font-semibold text-brand-900">{label.replace(/ \*$/, "")}{/ \*$/.test(label) && <Req />}</span>
       <span className="text-xs text-slate-500">{file ? "Tap to change" : hint}</span>
       <input type="file" accept="image/*" className="sr-only" aria-label={label} onChange={(e) => { const f = e.target.files?.[0]; if (f) { setUrl(URL.createObjectURL(f)); onPick(f); } e.target.value = ""; }} />
     </label>

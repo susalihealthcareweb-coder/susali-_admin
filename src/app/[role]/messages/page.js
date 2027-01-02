@@ -35,18 +35,18 @@ export default async function Messages({ params, searchParams }) {
       )}
       <Tabs active={status || "all"} tabs={[{ key: "all", label: "All", href: `${base}/messages` }, ...["QUEUED", "SENT", "FAILED"].map((s) => ({ key: s, label: s[0] + s.slice(1).toLowerCase(), count: c[s] || 0, href: `${base}/messages?status=${s}` }))]} />
       <div className="card overflow-x-auto">
-        <table className="table">
+        <table className="table stack">
           <thead><tr><th>When</th><th>Event</th><th>Channel</th><th>To</th><th>Status</th><th>Tries</th><th>Error</th><th></th></tr></thead>
           <tbody>
             {rows.map((n) => (
               <tr key={n.id}>
-                <td className="whitespace-nowrap text-xs">{fmtDateTime(n.createdAt)}</td>
-                <td className="text-xs">{n.event}<div className="text-slate-500">{n.templateName}</div></td>
-                <td className="text-xs">{n.channel === "WHATSAPP" ? "WhatsApp" : "Email"}</td>
-                <td className="font-mono text-xs">{n.recipient}</td>
-                <td><Badge tone={TONE[n.status]}>{n.status}</Badge>{n.providerRef === "simulated" && <div className="text-[10px] text-slate-400">simulated</div>}</td>
-                <td className="tabular-nums">{n.attempts}</td>
-                <td className="max-w-xs truncate text-xs text-red-700" title={n.error || ""}>{n.error}</td>
+                <td data-label="When" className="whitespace-nowrap text-xs">{fmtDateTime(n.createdAt)}</td>
+                <td data-label="Event" className="text-xs">{n.event}<div className="text-slate-500">{n.templateName}</div></td>
+                <td data-label="Channel" className="text-xs">{n.channel === "WHATSAPP" ? "WhatsApp" : "Email"}</td>
+                <td data-label="To" className="font-mono text-xs">{n.recipient}</td>
+                <td data-label="Status"><Badge tone={TONE[n.status]}>{n.status}</Badge>{n.providerRef === "simulated" && <div className="text-[10px] text-slate-400">simulated</div>}</td>
+                <td data-label="Tries" className="tabular-nums">{n.attempts}</td>
+                <td data-label="Error" className="max-w-xs text-xs text-red-700 sm:truncate" title={n.error || ""}>{n.error || "—"}</td>
                 <td>{n.status === "FAILED" && <RetryButton id={n.id} />}</td>
               </tr>
             ))}

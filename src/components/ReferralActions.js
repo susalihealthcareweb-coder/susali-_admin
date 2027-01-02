@@ -1,4 +1,5 @@
 "use client";
+import Req from "./Req";
 import { ask } from "./Confirm";
 import CallPatient from "./CallPatient";
 import { useState } from "react";
@@ -143,14 +144,14 @@ function ForwardForm({ r, hospitals: all, hospitalNote, departments, busy, onSub
         </div>
       )}
       <div>
-        <label className="block"><span className="label">Department</span>
+        <label className="block"><span className="label">Department<Req /></span>
         <select className="input" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} required>
           <option value="">Choose…</option>
           {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select></label>
       </div>
       <div>
-        <label className="block"><span className="label">Send to hospital</span>
+        <label className="block"><span className="label">Send to hospital<Req /></span>
         <select className="input" value={hospitalId} onChange={(e) => setHospitalId(e.target.value)} required>
           <option value="">Choose…</option>
           {hospitals.map((x) => (
@@ -165,7 +166,7 @@ function ForwardForm({ r, hospitals: all, hospitalNote, departments, busy, onSub
       </div>
       {change && (
         <div>
-          <label className="block"><span className="label">Why is the hospital changing?</span>
+          <label className="block"><span className="label">Why is the hospital changing?<Req /></span>
           <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} required minLength={3} maxLength={500} placeholder="e.g. Patient prefers a hospital closer to home" /></label>
         </div>
       )}
@@ -174,7 +175,7 @@ function ForwardForm({ r, hospitals: all, hospitalNote, departments, busy, onSub
         <textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} /></label>
       </div>
       <CallPatient contact={r.contact} checked={called} onCheck={setCalled} note={callNote} onNote={setCallNote} />
-      <button className="btn-primary w-full py-2.5" disabled={busy || !hospitalId || !departmentId || !called || (change && reason.trim().length < 3)}>{change ? "Send to the new hospital" : <><span aria-hidden="true">✓</span> Accept &amp; send to hospital</>}</button>
+      <button className="btn-primary w-full py-2.5" disabled={busy}>{change ? "Send to the new hospital" : <><span aria-hidden="true">✓</span> Accept &amp; send to hospital</>}</button>
     </form>
   );
 }
@@ -194,27 +195,28 @@ function TextDialog({ open, title, label, field, min, onClose, onSubmit, busy, d
   return (
     <Dialog open={open} onClose={onClose} title={title} footer={<Footer onClose={onClose} busy={busy} danger={danger} label={submitLabel} form={id} />}>
       <form id={id} onSubmit={(e) => { e.preventDefault(); onSubmit({ [field]: text }); }}>
-        <label className="block"><span className="label">{label}</span>
+        <label className="block"><span className="label">{label}{min > 0 && <Req />}</span>
         <textarea className="input" rows={4} value={text} onChange={(e) => setText(e.target.value)} minLength={min || undefined} required={min > 0} maxLength={1000} /></label>
       </form>
     </Dialog>
   );
 }
 
-function ReasonDialog({ open, title, reasons, requireRemarks, onClose, onSubmit, busy, danger, submitLabel, note }) {
+function ReasonDialog({ open, title, reasons, requireRemarks: always, onClose, onSubmit, busy, danger, submitLabel, note }) {
   const [reason, setReason] = useState(reasons[0]);
   const [remarks, setRemarks] = useState("");
+  const requireRemarks = always || reason === "Other";
   const id = `f-${title.replace(/\W/g, "")}`;
   return (
     <Dialog open={open} onClose={onClose} title={title} footer={<Footer onClose={onClose} busy={busy} danger={danger} label={submitLabel} form={id} />}>
       <form id={id} className="space-y-3" onSubmit={(e) => { e.preventDefault(); onSubmit({ reason, remarks }); }}>
         {note && <p className="text-sm text-slate-600">{note}</p>}
         <div>
-          <label className="block"><span className="label">Reason</span>
+          <label className="block"><span className="label">Reason<Req /></span>
           <select className="input" value={reason} onChange={(e) => setReason(e.target.value)}>{reasons.map((x) => <option key={x}>{x}</option>)}</select></label>
         </div>
         <div>
-          <label className="block"><span className="label">Remarks{requireRemarks ? "" : " (optional)"}</span>
+          <label className="block"><span className="label">Remarks{requireRemarks ? <Req /> : " (optional)"}</span>
           <textarea className="input" rows={3} value={remarks} onChange={(e) => setRemarks(e.target.value)} required={requireRemarks} minLength={requireRemarks ? 3 : undefined} maxLength={1000} /></label>
         </div>
       </form>
@@ -229,8 +231,8 @@ function OverrideDialog({ open, onClose, onSubmit, busy, current }) {
     <Dialog open={open} onClose={onClose} title="Override status" footer={<Footer onClose={onClose} busy={busy} danger label="Override" form="f-override" />}>
       <form id="f-override" className="space-y-3" onSubmit={(e) => { e.preventDefault(); onSubmit({ status, remarks }); }}>
         <p className="text-sm text-amber-700">This skips the normal workflow checks and is written to the audit log.</p>
-        <div><label className="block"><span className="label">New status</span><select className="input" value={status} onChange={(e) => setStatus(e.target.value)}>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></label></div>
-        <div><label className="block"><span className="label">Reason</span><textarea className="input" rows={3} required minLength={3} value={remarks} onChange={(e) => setRemarks(e.target.value)} /></label></div>
+        <div><label className="block"><span className="label">New status<Req /></span><select className="input" value={status} onChange={(e) => setStatus(e.target.value)}>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></label></div>
+        <div><label className="block"><span className="label">Reason<Req /></span><textarea className="input" rows={3} required minLength={3} value={remarks} onChange={(e) => setRemarks(e.target.value)} /></label></div>
       </form>
     </Dialog>
   );
@@ -241,7 +243,7 @@ function ReassignDialog({ open, onClose, onSubmit, busy, verifiers }) {
   return (
     <Dialog open={open} onClose={onClose} title="Reassign verifier" footer={<Footer onClose={onClose} busy={busy} label="Reassign" form="f-reassign" />}>
       <form id="f-reassign" onSubmit={(e) => { e.preventDefault(); onSubmit({ userId }); }}>
-        <label className="block"><span className="label">Give this referral to</span>
+        <label className="block"><span className="label">Give this referral to<Req /></span>
         <select className="input" required value={userId} onChange={(e) => setUserId(e.target.value)}><option value="">Choose…</option>{verifiers.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></label>
       </form>
     </Dialog>
@@ -265,7 +267,7 @@ function VisitDialog({ open, onClose, onSubmit, busy, r }) {
     <Dialog open={open} onClose={onClose} title="Mark patient visited" footer={<Footer onClose={onClose} busy={busy} label="Confirm visit" form="f-visit" />}>
       <form id="f-visit" className="space-y-3" onSubmit={(e) => { e.preventDefault(); onSubmit({ referralNo, method, otp }); }}>
         <div>
-          <label className="label" htmlFor="visit-ref-no">Referral number from the patient</label>
+          <label className="label" htmlFor="visit-ref-no">Referral number from the patient<Req /></label>
           <input id="visit-ref-no" className="input font-mono uppercase" required value={referralNo} onChange={(e) => setReferralNo(e.target.value)} placeholder={r.referralNo.replace(/\d{6}$/, "000000")} />
         </div>
         <fieldset>
@@ -277,7 +279,7 @@ function VisitDialog({ open, onClose, onSubmit, busy, r }) {
         </fieldset>
         {method === "OTP" ? (
           <div className="flex items-end gap-2">
-            <div className="flex-1"><label className="label" htmlFor="visit-otp">OTP {sent && <span className="font-normal text-slate-500">sent to {sent}</span>}</label><input id="visit-otp" autoComplete="one-time-code" className="input tracking-widest" inputMode="numeric" maxLength={6} required value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} /></div>
+            <div className="flex-1"><label className="label" htmlFor="visit-otp">OTP<Req /> {sent && <span className="font-normal text-slate-500">sent to {sent}</span>}</label><input id="visit-otp" autoComplete="one-time-code" className="input tracking-widest" inputMode="numeric" maxLength={6} required value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} /></div>
             <button type="button" className="btn-secondary" onClick={sendOtp} disabled={sending}>{sent ? "Resend" : "Send OTP"}</button>
           </div>
         ) : (
@@ -296,10 +298,10 @@ function TreatmentDialog({ open, onClose, onSubmit, busy, r }) {
   return (
     <Dialog open={open} onClose={onClose} title="Treatment details" footer={<Footer onClose={onClose} busy={busy} label="Save" form="f-treat" />}>
       <form id="f-treat" className="space-y-3" onSubmit={(e) => { e.preventDefault(); onSubmit({ visitType, treatingDoctor, admissionDate: visitType === "ADMISSION" ? admissionDate : null, notes }); }}>
-        <div><label className="block"><span className="label">Visit type</span><select className="input" value={visitType} onChange={(e) => setVisitType(e.target.value)}><option value="OPD">OPD</option><option value="ADMISSION">Admission</option></select></label></div>
-        <div><label className="block"><span className="label">Treating doctor</span><input className="input" value={treatingDoctor} onChange={(e) => setDoctor(e.target.value)} /></label></div>
-        {visitType === "ADMISSION" && <div><label className="block"><span className="label">Admission date</span><input type="date" className="input" required value={admissionDate} onChange={(e) => setAdmission(e.target.value)} /></label></div>}
-        <div><label className="block"><span className="label">Notes</span><textarea className="input" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} /></label></div>
+        <div><label className="block"><span className="label">Visit type<Req /></span><select className="input" value={visitType} onChange={(e) => setVisitType(e.target.value)}><option value="OPD">OPD</option><option value="ADMISSION">Admission</option></select></label></div>
+        <div><label className="block"><span className="label">Treating doctor (optional)</span><input className="input" value={treatingDoctor} onChange={(e) => setDoctor(e.target.value)} /></label></div>
+        {visitType === "ADMISSION" && <div><label className="block"><span className="label">Admission date<Req /></span><input type="date" className="input" required value={admissionDate} onChange={(e) => setAdmission(e.target.value)} /></label></div>}
+        <div><label className="block"><span className="label">Notes (optional)</span><textarea className="input" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} /></label></div>
       </form>
     </Dialog>
   );

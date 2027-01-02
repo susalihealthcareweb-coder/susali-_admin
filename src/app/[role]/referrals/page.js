@@ -51,8 +51,8 @@ export default async function Referrals({ params, searchParams }) {
         <Tabs active={tab || "all"} tabs={[{ key: "all", label: "All", href: `${base}/referrals` }, ...Object.entries(HOSPITAL_TABS).map(([k, t]) => ({ key: k, label: t.label, href: `${base}/referrals?tab=${k}` }))]} />
       )}
       {!sp.view && !sp.ids && !tab && (
-        <form className="card card-pad mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-6" method="get">
-          <div className="lg:col-span-2"><label className="block"><span className="label">Search</span><input className="input" name="q" defaultValue={sp.q} placeholder={role === "CLUSTER_MANAGER" ? "Referral no, patient, employee ID, company" : "Referral no, patient, mobile, employee ID, company"} /></label></div>
+        <form className="card card-pad mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6" method="get">
+          <div className="sm:col-span-2 lg:col-span-1 2xl:col-span-2"><label className="block"><span className="label">Search</span><input className="input" name="q" defaultValue={sp.q} placeholder={role === "CLUSTER_MANAGER" ? "Referral no, patient, employee ID, company" : "Referral no, patient, mobile, employee ID, company"} /></label></div>
           <div>
             <label className="block"><span className="label">Status</span>
             <select className="input" name="status" defaultValue={sp.status || ""}>

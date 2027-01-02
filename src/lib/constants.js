@@ -100,3 +100,6 @@ export const GENDERS = ["Male", "Female", "Other"];
 export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
 export const RELATIONS = ["Spouse", "Son", "Daughter", "Father", "Mother", "Father-in-law", "Mother-in-law", "Brother", "Sister", "Other"];
+
+// Input pattern for an Indian mobile number, with or without +91.
+export const MOBILE = "\\s*(\\+?91[\\s\\-]?)?[6-9]\\d{4}\\s?\\d{5}\\s*";

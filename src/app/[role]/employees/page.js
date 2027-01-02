@@ -59,10 +59,10 @@ export default async function Employees({ params, searchParams }) {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <SearchBar placeholder={full ? "Name, employee ID or mobile" : "Name or employee ID"} />
         {companies.length > 1 && (
-          <form method="get" className="flex gap-2">
+          <form method="get" className="flex max-w-full gap-2">
             {tab !== "ALL" && <input type="hidden" name="status" value={tab} />}
             {q && <input type="hidden" name="q" value={q} />}
-            <select name="company" aria-label="Filter by company" defaultValue={sp.company || ""} className="input w-auto">
+            <select name="company" aria-label="Filter by company" defaultValue={sp.company || ""} className="input w-auto min-w-0 flex-1">
               <option value="">All companies</option>
               {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>

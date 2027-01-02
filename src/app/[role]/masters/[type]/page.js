@@ -10,10 +10,10 @@ const CONFIG = {
   hospitals: {
     title: "Hospitals",
     fields: [
-      { key: "name", label: "Name", required: true }, { key: "code", label: "Code", required: true }, { key: "city", label: "City", required: true },
+      { key: "name", label: "Name", required: true, sub: ["code", "city"] }, { key: "code", label: "Code", required: true, hideInTable: true }, { key: "city", label: "City", required: true, hideInTable: true },
       { key: "address", label: "Address", required: true, hideInTable: true, full: true }, { key: "state", label: "State", required: true, hideInTable: true },
-      { key: "pincode", label: "PIN code", required: true, hideInTable: true }, { key: "phone", label: "Phone", required: true },
-      { key: "email", label: "Official email", required: true, type: "email" }, { key: "departmentIds", label: "Departments", type: "multi", options: "departments" },
+      { key: "pincode", label: "PIN code", required: true, hideInTable: true }, { key: "phone", label: "Phone", required: true, hideInTable: true },
+      { key: "email", label: "Official email", sub: ["phone"], required: true, type: "email" }, { key: "departmentIds", label: "Departments", type: "multi", options: "departments" },
       { key: "dispensaryIds", label: "Linked dispensaries", type: "multi", options: "dispensaries" },
       { key: "superintendentHospitalIds", label: "Linked superintendent hospitals", type: "multi", options: "superintendents" },
     ],
